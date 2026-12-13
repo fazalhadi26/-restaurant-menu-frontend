@@ -876,6 +876,7 @@ function PublicMenu({ slug }: { slug: string }) {
   const totalCount = Object.values(cart).reduce((sum, quantity) => sum + quantity, 0)
   const total = cartItems.reduce((sum, item) => sum + item.price * cart[item._id], 0)
   const setQuantity = (itemId: string, quantity: number) => {
+    const currentQuantity = cart[itemId] || 0
     setCheckoutError('')
     setWhatsappUrl('')
     setCart((current) => {
@@ -884,8 +885,9 @@ function PublicMenu({ slug }: { slug: string }) {
       else next[itemId] = quantity
       return next
     })
+    if (quantity !== currentQuantity) playCartSound(quantity > currentQuantity ? 'add' : 'remove')
   }
-  const playAddSound = () => {
+  const playCartSound = (action: 'add' | 'remove') => {
     if (typeof window.AudioContext === 'undefined') return
     let context = audioContext.current
     try {
@@ -894,38 +896,42 @@ function PublicMenu({ slug }: { slug: string }) {
         audioContext.current = context
       }
     } catch (soundError) {
-      console.warn('Could not initialize the add-to-cart sound.', soundError)
+      console.warn('Could not initialize the cart sound.', soundError)
       return
     }
 
     const playTone = () => {
-      const start = context.currentTime
-      const oscillator = context.createOscillator()
-      const gain = context.createGain()
-      oscillator.type = 'sine'
-      oscillator.frequency.setValueAtTime(660, start)
-      oscillator.frequency.exponentialRampToValueAtTime(880, start + 0.1)
-      gain.gain.setValueAtTime(0.0001, start)
-      gain.gain.exponentialRampToValueAtTime(0.045, start + 0.015)
-      gain.gain.exponentialRampToValueAtTime(0.0001, start + 0.14)
-      oscillator.connect(gain)
-      gain.connect(context.destination)
-      oscillator.start(start)
-      oscillator.stop(start + 0.15)
+      const start = context.currentTime + 0.01
+      const frequencies = action === 'add' ? [660, 880] : [520, 390]
+      frequencies.forEach((frequency, index) => {
+        const noteStart = start + index * 0.085
+        const oscillator = context.createOscillator()
+        const gain = context.createGain()
+        oscillator.type = 'sine'
+        oscillator.frequency.setValueAtTime(frequency, noteStart)
+        gain.gain.setValueAtTime(0.0001, noteStart)
+        gain.gain.exponentialRampToValueAtTime(0.12, noteStart + 0.012)
+        gain.gain.exponentialRampToValueAtTime(0.0001, noteStart + 0.13)
+        oscillator.connect(gain)
+        gain.connect(context.destination)
+        oscillator.start(noteStart)
+        oscillator.stop(noteStart + 0.14)
+      })
     }
 
     if (context.state === 'running') playTone()
     else void context.resume().then(playTone).catch((soundError: unknown) => {
-      console.warn('Could not play the add-to-cart sound.', soundError)
+      console.warn('Could not play the cart sound.', soundError)
     })
   }
   const updateCartItem = (item: MenuItem, quantity: number, mode: 'add' | 'set' = 'add') => {
     const currentQuantity = cart[item._id] || 0
+    const nextQuantity = mode === 'set' ? quantity : Math.min(currentQuantity + quantity, 99)
     setCheckoutError('')
     setWhatsappUrl('')
     setCart((current) => ({
       ...current,
-      [item._id]: mode === 'set' ? quantity : Math.min((current[item._id] || 0) + quantity, 99),
+      [item._id]: nextQuantity,
     }))
     setCartAnimationKey((current) => current + 1)
     setAddedItemId(item._id)
@@ -938,7 +944,7 @@ function PublicMenu({ slug }: { slug: string }) {
       setAddedMessage('')
       addedFeedbackTimer.current = null
     }, 1400)
-    playAddSound()
+    if (nextQuantity !== currentQuantity) playCartSound(nextQuantity > currentQuantity ? 'add' : 'remove')
   }
 
   if (error) return <div className="public-error"><span className="brand-mark"><Icon name="leaf" /></span><h1>We couldn’t find this menu.</h1><p>{error}</p></div>
