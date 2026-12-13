@@ -40,6 +40,7 @@ type MenuItem = {
 }
 type DashboardStats = { categories: number; subcategories: number; items: number; availableItems: number }
 type View = 'overview' | 'menu' | 'categories' | 'restaurant' | 'qr'
+type AdminView = 'overview' | 'restaurants' | 'owners'
 type ApiRestaurantResponse = { restaurant: Restaurant; publicUrl: string }
 type CategoriesResponse = { categories: Category[]; subcategories: Subcategory[] }
 type ItemsResponse = { items: MenuItem[] }
@@ -54,6 +55,39 @@ const WEEK_DAYS: { id: Weekday; label: string }[] = [
   { id: 'sunday', label: 'Sunday' },
 ]
 const CURRENT_YEAR = new Date().getFullYear()
+const OWNER_DASHBOARD_VIEWS: readonly View[] = ['overview', 'menu', 'categories', 'restaurant', 'qr']
+const SUPER_ADMIN_DASHBOARD_VIEWS: readonly AdminView[] = ['overview', 'restaurants', 'owners']
+
+function useDashboardRoute<T extends string>(basePath: string, views: readonly T[], defaultView: T, enabled = true): [T, (view: T) => void] {
+  const readView = useCallback(() => {
+    const prefix = `${basePath}/`
+    const pathname = window.location.pathname
+    const viewPath = pathname.startsWith(prefix) ? pathname.slice(prefix.length).replace(/\/+$/, '') : ''
+    return views.find((view) => view === viewPath) || defaultView
+  }, [basePath, defaultView, views])
+  const [view, setView] = useState(readView)
+
+  useEffect(() => {
+    if (!enabled) return
+    const handlePopState = () => setView(readView())
+    window.addEventListener('popstate', handlePopState)
+    return () => window.removeEventListener('popstate', handlePopState)
+  }, [enabled, readView])
+
+  useEffect(() => {
+    if (!enabled) return
+    const path = `${basePath}/${view}`
+    if (window.location.pathname !== path) window.history.replaceState(window.history.state, '', path)
+  }, [basePath, enabled, view])
+
+  const navigate = useCallback((nextView: T) => {
+    const path = `${basePath}/${nextView}`
+    if (window.location.pathname !== path) window.history.pushState(window.history.state, '', path)
+    setView(nextView)
+  }, [basePath])
+
+  return [view, navigate]
+}
 
 function Icon({ name, size = 18 }: { name: IconName; size?: number }) {
   const paths: Record<IconName, ReactNode> = {
@@ -92,6 +126,7 @@ function App() {
 
   const signOut = useCallback(() => {
     localStorage.removeItem('qr-menu-token')
+    window.history.replaceState(window.history.state, '', '/')
     setToken('')
     setUser(null)
   }, [])
@@ -181,7 +216,6 @@ function AuthScreen({ onAuthenticated }: { onAuthenticated: (token: string, user
 }
 
 function Dashboard({ token, user, setUser, onSignOut }: { token: string; user: User | null; setUser: (user: User) => void; onSignOut: () => void }) {
-  const [view, setView] = useState<View>('overview')
   const [restaurant, setRestaurant] = useState<Restaurant | null>(null)
   const [publicUrl, setPublicUrl] = useState('')
   const [categories, setCategories] = useState<Category[]>([])
@@ -191,6 +225,7 @@ function Dashboard({ token, user, setUser, onSignOut }: { token: string; user: U
   const [loading, setLoading] = useState(true)
   const [notice, setNotice] = useState('')
   const [error, setError] = useState('')
+  const [view, navigate] = useDashboardRoute('/dashboard', OWNER_DASHBOARD_VIEWS, 'overview', !loading && user?.role !== 'super_admin')
 
   const fetchWorkspace = useCallback(async () => {
     const me = await api<{ user: User }>('/auth/me', { token })
@@ -260,10 +295,10 @@ function Dashboard({ token, user, setUser, onSignOut }: { token: string; user: U
   return (
     <main className="dashboard-shell">
       <aside className="sidebar">
-        <a className="brand" href="/" onClick={(event) => { event.preventDefault(); setView('overview') }}><span className={`brand-mark ${restaurant?.logo ? 'restaurant-brand-mark' : ''}`}>{restaurant?.logo ? <img src={assetUrl(restaurant.logo)} alt="" /> : <Icon name="leaf" size={19} />}</span><span className="restaurant-brand-name">{restaurant?.name || 'Restaurant'}</span></a>
+        <a className="brand" href="/dashboard/overview" onClick={(event) => { event.preventDefault(); navigate('overview') }}><span className={`brand-mark ${restaurant?.logo ? 'restaurant-brand-mark' : ''}`}>{restaurant?.logo ? <img src={assetUrl(restaurant.logo)} alt="" /> : <Icon name="leaf" size={19} />}</span><span className="restaurant-brand-name">{restaurant?.name || 'Restaurant'}</span></a>
         <div className="sidebar-section-label">WORKSPACE</div>
         <nav className="side-nav">
-          {nav.map((item) => <button key={item.id} className={`side-link ${view === item.id ? 'active' : ''}`} onClick={() => setView(item.id)}><Icon name={item.icon} /><span>{item.label}</span>{item.id === 'menu' && items.length > 0 && <span className="nav-count">{items.length}</span>}</button>)}
+          {nav.map((item) => <button key={item.id} className={`side-link ${view === item.id ? 'active' : ''}`} onClick={() => navigate(item.id)}><Icon name={item.icon} /><span>{item.label}</span>{item.id === 'menu' && items.length > 0 && <span className="nav-count">{items.length}</span>}</button>)}
         </nav>
         <div className="sidebar-bottom">
           <div className="sidebar-help"><div className="help-spark">✳</div><b>A note for you</b><p>Your menu, your rules. Update it anytime — changes go live instantly.</p></div>
@@ -281,7 +316,7 @@ function Dashboard({ token, user, setUser, onSignOut }: { token: string; user: U
         <div className="dashboard-content">
           {notice && <div className="toast"><Icon name="check" size={16} />{notice}<button onClick={() => setNotice('')} aria-label="Dismiss"><Icon name="close" size={14} /></button></div>}
           {error && <div className="banner-error" role="alert">{error}<button onClick={() => void load()}>Try again</button></div>}
-          {view === 'overview' && restaurant && <Overview restaurant={restaurant} publicUrl={publicUrl} stats={stats} items={items} categories={categories} onNavigate={setView} />}
+          {view === 'overview' && restaurant && <Overview restaurant={restaurant} publicUrl={publicUrl} stats={stats} items={items} categories={categories} onNavigate={navigate} />}
           {view === 'menu' && restaurant && <MenuManager token={token} restaurant={restaurant} categories={categories} subcategories={subcategories} items={items} refresh={load} flash={flash} />}
           {view === 'categories' && <CategoryManager token={token} categories={categories} subcategories={subcategories} refresh={load} flash={flash} />}
           {view === 'restaurant' && restaurant && <RestaurantSettings token={token} restaurant={restaurant} publicUrl={publicUrl} onSave={load} flash={flash} />}
@@ -293,7 +328,7 @@ function Dashboard({ token, user, setUser, onSignOut }: { token: string; user: U
 }
 
 function SuperAdminDashboard({ token, user, onSignOut }: { token: string; user: User; onSignOut: () => void }) {
-  const [view, setView] = useState<'overview' | 'restaurants' | 'owners'>('overview')
+  const [view, navigate] = useDashboardRoute('/super-admin', SUPER_ADMIN_DASHBOARD_VIEWS, 'overview')
   const [restaurants, setRestaurants] = useState<ManagedRestaurant[]>([])
   const [stats, setStats] = useState<AdminStats>({ restaurants: 0, active: 0, paused: 0, owners: 0, menuItems: 0 })
   const [loading, setLoading] = useState(true)
@@ -379,10 +414,10 @@ function SuperAdminDashboard({ token, user, onSignOut }: { token: string; user: 
   return (
     <main className="dashboard-shell admin-shell">
       <aside className="sidebar">
-        <a className="brand" href="/" onClick={(event) => { event.preventDefault(); setView('overview') }}><span className="brand-mark"><Icon name="leaf" size={19} /></span> thyme<span>.</span></a>
+        <a className="brand" href="/super-admin/overview" onClick={(event) => { event.preventDefault(); navigate('overview') }}><span className="brand-mark"><Icon name="leaf" size={19} /></span> thyme<span>.</span></a>
         <div className="sidebar-section-label">PLATFORM</div>
         <nav className="side-nav">
-          {nav.map((item) => <button key={item.id} className={`side-link ${view === item.id ? 'active' : ''}`} onClick={() => setView(item.id)}><Icon name={item.icon} /><span>{item.label}</span>{item.id === 'restaurants' && <span className="nav-count">{restaurants.length}</span>}</button>)}
+          {nav.map((item) => <button key={item.id} className={`side-link ${view === item.id ? 'active' : ''}`} onClick={() => navigate(item.id)}><Icon name={item.icon} /><span>{item.label}</span>{item.id === 'restaurants' && <span className="nav-count">{restaurants.length}</span>}</button>)}
         </nav>
         <div className="sidebar-bottom">
           <div className="sidebar-help"><div className="help-spark">✳</div><b>Platform steward</b><p>Manage restaurant accounts and keep every menu running smoothly.</p></div>
@@ -407,7 +442,7 @@ function SuperAdminDashboard({ token, user, onSignOut }: { token: string; user: 
                 <StatCard label="Menu items" value={stats.menuItems} detail={`Across ${stats.owners} owner accounts`} icon="menu" tint="sage" />
               </div>
               <section className="panel admin-overview-panel">
-                <div className="section-title"><div><span className="eyebrow">THE RESTAURANT COMMUNITY</span><h3>Recently added</h3></div><button className="text-link" onClick={() => setView('restaurants')}>Manage all <Icon name="arrow" size={15} /></button></div>
+                <div className="section-title"><div><span className="eyebrow">THE RESTAURANT COMMUNITY</span><h3>Recently added</h3></div><button className="text-link" onClick={() => navigate('restaurants')}>Manage all <Icon name="arrow" size={15} /></button></div>
                 <RestaurantTable restaurants={restaurants.slice(0, 5)} onEdit={setEditing} onToggle={(restaurant) => void toggleRestaurant(restaurant)} onDelete={(restaurant) => void removeRestaurant(restaurant)} />
                 {restaurants.length === 0 && <EmptyState title="A fresh start" body="Create the first restaurant account to get your platform going." action="Add a restaurant" onClick={() => setEditing(null)} />}
               </section>
