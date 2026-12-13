@@ -2192,7 +2192,7 @@ textarea {
 
 .public-item {
   overflow: hidden;
-  border: 1px solid #eeeee7;
+  border: 1px solid #d8e1d8;
   border-radius: 8px;
   background: #fff;
   box-shadow: 0 3px 12px rgba(51, 65, 48, 0.025);
@@ -2230,14 +2230,15 @@ textarea {
   color: #3d4c40;
   font-family: var(--serif);
   font-size: 17px;
-  font-weight: 600;
+  font-weight: 400;
   letter-spacing: -0.02em;
 }
 
 .public-item-copy > b {
   padding-top: 3px;
   color: #53694f;
-  font-size: 10px;
+  font-size: 12px;
+  font-weight: 750;
   white-space: nowrap;
 }
 
@@ -3022,7 +3023,7 @@ textarea {
   }
 
   .public-item-copy > b {
-    font-size: 9px;
+    font-size: 11px;
   }
 
   .cart-float {
