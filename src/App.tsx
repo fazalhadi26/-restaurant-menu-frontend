@@ -1,15 +1,21 @@
-import { useCallback, useEffect, useMemo, useState, type FormEvent, type ReactNode } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from 'react'
 import { api, apiBlob, assetUrl } from './api'
 import './App.css'
 
 type User = { id: string; name: string; email: string; role: 'owner' | 'super_admin' }
+type SocialLinks = { instagram: string; facebook: string; tiktok: string }
+type Weekday = 'monday' | 'tuesday' | 'wednesday' | 'thursday' | 'friday' | 'saturday' | 'sunday'
+type OpeningHour = { day: Weekday; isClosed: boolean; open: string; close: string }
 type Restaurant = {
   _id: string
   name: string
   logo: string
   slug: string
+  about?: string
   address: string
   whatsappNumber: string
+  socialLinks?: SocialLinks
+  openingHours?: OpeningHour[]
   currency: string
   status?: 'active' | 'paused'
   menuSettings: { showUnavailable: boolean }
@@ -37,7 +43,16 @@ type View = 'overview' | 'menu' | 'categories' | 'restaurant' | 'qr'
 type ApiRestaurantResponse = { restaurant: Restaurant; publicUrl: string }
 type CategoriesResponse = { categories: Category[]; subcategories: Subcategory[] }
 type ItemsResponse = { items: MenuItem[] }
-type IconName = 'grid' | 'menu' | 'layers' | 'store' | 'users' | 'qr' | 'plus' | 'arrow' | 'search' | 'edit' | 'trash' | 'close' | 'check' | 'external' | 'camera' | 'leaf' | 'bag' | 'minus' | 'phone' | 'pin' | 'clock' | 'logout'
+type IconName = 'grid' | 'menu' | 'layers' | 'store' | 'users' | 'qr' | 'plus' | 'arrow' | 'search' | 'edit' | 'trash' | 'close' | 'check' | 'external' | 'camera' | 'leaf' | 'bag' | 'minus' | 'phone' | 'pin' | 'clock' | 'instagram' | 'facebook' | 'tiktok' | 'logout'
+const WEEK_DAYS: { id: Weekday; label: string }[] = [
+  { id: 'monday', label: 'Monday' },
+  { id: 'tuesday', label: 'Tuesday' },
+  { id: 'wednesday', label: 'Wednesday' },
+  { id: 'thursday', label: 'Thursday' },
+  { id: 'friday', label: 'Friday' },
+  { id: 'saturday', label: 'Saturday' },
+  { id: 'sunday', label: 'Sunday' },
+]
 const CURRENT_YEAR = new Date().getFullYear()
 
 function Icon({ name, size = 18 }: { name: IconName; size?: number }) {
@@ -63,6 +78,9 @@ function Icon({ name, size = 18 }: { name: IconName; size?: number }) {
     phone: <><path d="M7 3h10a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2Z" /><path d="M11 18h2" /></>,
     pin: <><path d="M20 10c0 5-8 11-8 11S4 15 4 10a8 8 0 1 1 16 0Z" /><circle cx="12" cy="10" r="2" /></>,
     clock: <><circle cx="12" cy="12" r="9" /><path d="M12 7v5l3 2" /></>,
+    instagram: <><rect x="3" y="3" width="18" height="18" rx="5" /><circle cx="12" cy="12" r="4" /><circle cx="18" cy="6" r="0.7" fill="currentColor" /></>,
+    facebook: <><path d="M14 8h3V4h-3a5 5 0 0 0-5 5v3H6v4h3v5h4v-5h3l1-4h-4V9a1 1 0 0 1 1-1Z" /></>,
+    tiktok: <><path d="M14 4v10.5a4.5 4.5 0 1 1-4-4.47" /><path d="M14 4c.5 3 2.5 4.5 5 4.8" /></>,
     logout: <><path d="M10 17l5-5-5-5M15 12H3" /><path d="M12 3h6a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-6" /></>,
   }
   return <svg aria-hidden="true" width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round">{paths[name]}</svg>
@@ -718,19 +736,46 @@ function CategoryManager({ token, categories, subcategories, refresh, flash }: {
 }
 
 function RestaurantSettings({ token, restaurant, publicUrl, onSave, flash }: { token: string; restaurant: Restaurant; publicUrl: string; onSave: () => Promise<void>; flash: (message: string) => void }) {
-  const [form, setForm] = useState({ name: restaurant.name, slug: restaurant.slug, address: restaurant.address, whatsappNumber: restaurant.whatsappNumber, currency: restaurant.currency, showUnavailable: restaurant.menuSettings?.showUnavailable || false })
+  const [form, setForm] = useState({
+    name: restaurant.name,
+    slug: restaurant.slug,
+    about: restaurant.about || '',
+    address: restaurant.address,
+    whatsappNumber: restaurant.whatsappNumber,
+    currency: restaurant.currency,
+    showUnavailable: restaurant.menuSettings?.showUnavailable || false,
+    socialLinks: {
+      instagram: restaurant.socialLinks?.instagram || '',
+      facebook: restaurant.socialLinks?.facebook || '',
+      tiktok: restaurant.socialLinks?.tiktok || '',
+    },
+  })
+  const [openingHours, setOpeningHours] = useState<OpeningHour[]>(() => WEEK_DAYS.map(({ id }) => (
+    restaurant.openingHours?.find((hours) => hours.day === id) || { day: id, isClosed: true, open: '09:00', close: '17:00' }
+  )))
+  const [hoursEnabled, setHoursEnabled] = useState(Boolean(restaurant.openingHours?.length))
   const [logo, setLogo] = useState<File | null>(null)
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
   const update = (key: keyof typeof form) => (event: React.ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>) => {
     setForm((current) => ({ ...current, [key]: event.target.type === 'checkbox' ? (event.target as HTMLInputElement).checked : event.target.value }))
   }
+  const updateSocialLink = (platform: keyof SocialLinks) => (event: React.ChangeEvent<HTMLInputElement>) => {
+    setForm((current) => ({ ...current, socialLinks: { ...current.socialLinks, [platform]: event.target.value } }))
+  }
+  const updateOpeningHour = (day: Weekday, update: Partial<OpeningHour>) => {
+    setOpeningHours((current) => current.map((hours) => hours.day === day ? { ...hours, ...update } : hours))
+  }
   const submit = async (event: FormEvent) => {
     event.preventDefault()
     setBusy(true)
     setError('')
     try {
-      await api('/restaurant', { method: 'PUT', token, body: form })
+      await api('/restaurant', {
+        method: 'PUT',
+        token,
+        body: { ...form, openingHours: hoursEnabled ? openingHours : [] },
+      })
       if (logo) {
         const body = new FormData()
         body.set('image', logo)
@@ -751,7 +796,14 @@ function RestaurantSettings({ token, restaurant, publicUrl, onSave, flash }: { t
     <form className="settings-layout" onSubmit={(event) => void submit(event)}>
       <div className="settings-main">
         <section className="panel settings-card"><div className="settings-title"><span className="settings-icon"><Icon name="store" /></span><div><h3>The essentials</h3><p>Your name, your place, your way.</p></div></div>
-          <div className="settings-fields"><label>Restaurant name<input required maxLength={100} value={form.name} onChange={update('name')} /></label><label>Address <span className="optional">optional</span><textarea rows={2} maxLength={300} value={form.address} onChange={update('address')} placeholder="Street, neighborhood, city" /></label><div className="form-row"><label>WhatsApp number<input value={form.whatsappNumber} onChange={update('whatsappNumber')} placeholder="+974 5555 5555" /></label><label>Currency<select value={form.currency} onChange={update('currency')}><option>QAR</option><option>USD</option><option>EUR</option><option>GBP</option><option>AED</option><option>SAR</option><option>KWD</option></select></label></div></div>
+          <div className="settings-fields"><label>Restaurant name<input required maxLength={100} value={form.name} onChange={update('name')} /></label><label>About your restaurant<textarea rows={3} maxLength={600} value={form.about} onChange={update('about')} placeholder="Tell guests what makes your restaurant special." /></label><label>Address / location<textarea rows={2} maxLength={300} value={form.address} onChange={update('address')} placeholder="Street, neighborhood, city" /></label><div className="form-row"><label>WhatsApp / contact number<input value={form.whatsappNumber} onChange={update('whatsappNumber')} placeholder="+974 5555 5555" /></label><label>Currency<select value={form.currency} onChange={update('currency')}><option>QAR</option><option>USD</option><option>EUR</option><option>GBP</option><option>AED</option><option>SAR</option><option>KWD</option></select></label></div></div>
+        </section>
+        <section className="panel settings-card"><div className="settings-title"><span className="settings-icon peach"><Icon name="external" /></span><div><h3>Social media</h3><p>Add the social profiles guests can find you on.</p></div></div>
+          <div className="settings-fields"><label>Instagram<input type="url" maxLength={300} value={form.socialLinks.instagram} onChange={updateSocialLink('instagram')} placeholder="https://instagram.com/yourrestaurant" /></label><label>Facebook<input type="url" maxLength={300} value={form.socialLinks.facebook} onChange={updateSocialLink('facebook')} placeholder="https://facebook.com/yourrestaurant" /></label><label>TikTok<input type="url" maxLength={300} value={form.socialLinks.tiktok} onChange={updateSocialLink('tiktok')} placeholder="https://tiktok.com/@yourrestaurant" /></label></div>
+        </section>
+        <section className="panel settings-card opening-hours-card"><div className="settings-title"><span className="settings-icon"><Icon name="clock" /></span><div><h3>Opening hours</h3><p>Set the hours and closed days shown in your public menu.</p></div></div>
+          <label className="hours-enabled-toggle"><span><b>Show opening hours in the menu footer</b><small>Choose the schedule for each day of the week.</small></span><input type="checkbox" checked={hoursEnabled} onChange={(event) => setHoursEnabled(event.target.checked)} /></label>
+          {hoursEnabled && <div className="opening-hours-list">{openingHours.map((hours) => <div className="opening-hours-row" key={hours.day}><b className="opening-hours-day">{WEEK_DAYS.find(({ id }) => id === hours.day)?.label}</b><label className="opening-time-field"><span>Opens</span><input type="time" value={hours.open} disabled={hours.isClosed} onChange={(event) => updateOpeningHour(hours.day, { open: event.target.value })} /></label><label className="opening-time-field"><span>Closes</span><input type="time" value={hours.close} disabled={hours.isClosed} onChange={(event) => updateOpeningHour(hours.day, { close: event.target.value })} /></label><label className="opening-closed-toggle"><input type="checkbox" checked={hours.isClosed} onChange={(event) => updateOpeningHour(hours.day, { isClosed: event.target.checked })} /> Closed</label></div>)}</div>}
         </section>
         <section className="panel settings-card"><div className="settings-title"><span className="settings-icon peach"><Icon name="external" /></span><div><h3>Your public menu link</h3><p>This is the address your QR code opens.</p></div></div>
           <label>Menu URL<input required value={form.slug} onChange={update('slug')} /></label><p className="field-note">Changing this link means your QR code needs to be reprinted.</p><div className="slug-preview"><span>{publicUrl.split('/menu/')[0]}/menu/</span><b>{form.slug || 'your-menu'}</b></div>
@@ -793,6 +845,11 @@ function PublicMenu({ slug }: { slug: string }) {
   const [error, setError] = useState('')
   const [activeCategory, setActiveCategory] = useState('all')
   const [cart, setCart] = useState<Record<string, number>>({})
+  const [selectedItem, setSelectedItem] = useState<MenuItem | null>(null)
+  const [selectedQuantity, setSelectedQuantity] = useState(1)
+  const [addedItemId, setAddedItemId] = useState('')
+  const [addedMessage, setAddedMessage] = useState('')
+  const [cartAnimationKey, setCartAnimationKey] = useState(0)
   const [customerName, setCustomerName] = useState('')
   const [customerPhone, setCustomerPhone] = useState('')
   const [note, setNote] = useState('')
@@ -800,12 +857,19 @@ function PublicMenu({ slug }: { slug: string }) {
   const [checkoutBusy, setCheckoutBusy] = useState(false)
   const [whatsappUrl, setWhatsappUrl] = useState('')
   const [cartOpen, setCartOpen] = useState(false)
+  const audioContext = useRef<AudioContext | null>(null)
+  const addedFeedbackTimer = useRef<number | null>(null)
 
   useEffect(() => {
     api<{ restaurant: Restaurant; categories: Category[]; subcategories: Subcategory[]; items: MenuItem[] }>(`/public/${encodeURIComponent(slug)}`)
       .then(setData)
       .catch((requestError: unknown) => setError(requestError instanceof Error ? requestError.message : 'This menu is not available.'))
   }, [slug])
+
+  useEffect(() => () => {
+    if (addedFeedbackTimer.current !== null) window.clearTimeout(addedFeedbackTimer.current)
+    if (audioContext.current && audioContext.current.state !== 'closed') void audioContext.current.close()
+  }, [])
 
   const visibleItems = useMemo(() => (data?.items || []).filter((item) => activeCategory === 'all' || item.categoryId === activeCategory), [data?.items, activeCategory])
   const cartItems = (data?.items || []).filter((item) => cart[item._id] > 0)
@@ -821,10 +885,71 @@ function PublicMenu({ slug }: { slug: string }) {
       return next
     })
   }
+  const playAddSound = () => {
+    if (typeof window.AudioContext === 'undefined') return
+    let context = audioContext.current
+    try {
+      if (!context || context.state === 'closed') {
+        context = new window.AudioContext()
+        audioContext.current = context
+      }
+    } catch (soundError) {
+      console.warn('Could not initialize the add-to-cart sound.', soundError)
+      return
+    }
+
+    const playTone = () => {
+      const start = context.currentTime
+      const oscillator = context.createOscillator()
+      const gain = context.createGain()
+      oscillator.type = 'sine'
+      oscillator.frequency.setValueAtTime(660, start)
+      oscillator.frequency.exponentialRampToValueAtTime(880, start + 0.1)
+      gain.gain.setValueAtTime(0.0001, start)
+      gain.gain.exponentialRampToValueAtTime(0.045, start + 0.015)
+      gain.gain.exponentialRampToValueAtTime(0.0001, start + 0.14)
+      oscillator.connect(gain)
+      gain.connect(context.destination)
+      oscillator.start(start)
+      oscillator.stop(start + 0.15)
+    }
+
+    if (context.state === 'running') playTone()
+    else void context.resume().then(playTone).catch((soundError: unknown) => {
+      console.warn('Could not play the add-to-cart sound.', soundError)
+    })
+  }
+  const updateCartItem = (item: MenuItem, quantity: number, mode: 'add' | 'set' = 'add') => {
+    const currentQuantity = cart[item._id] || 0
+    setCheckoutError('')
+    setWhatsappUrl('')
+    setCart((current) => ({
+      ...current,
+      [item._id]: mode === 'set' ? quantity : Math.min((current[item._id] || 0) + quantity, 99),
+    }))
+    setCartAnimationKey((current) => current + 1)
+    setAddedItemId(item._id)
+    setAddedMessage(mode === 'set' && currentQuantity > 0
+      ? `${item.name} quantity updated to ${quantity}`
+      : `${quantity} ${quantity === 1 ? 'portion' : 'portions'} of ${item.name} added to your order`)
+    if (addedFeedbackTimer.current !== null) window.clearTimeout(addedFeedbackTimer.current)
+    addedFeedbackTimer.current = window.setTimeout(() => {
+      setAddedItemId('')
+      setAddedMessage('')
+      addedFeedbackTimer.current = null
+    }, 1400)
+    playAddSound()
+  }
 
   if (error) return <div className="public-error"><span className="brand-mark"><Icon name="leaf" /></span><h1>We couldn’t find this menu.</h1><p>{error}</p></div>
   if (!data) return <div className="public-loading"><span className="spinner" /> Setting the table…</div>
-  const { restaurant, categories, subcategories } = data
+  const { restaurant, categories } = data
+  const socialProfiles = [
+    { platform: 'instagram' as const, label: 'Instagram', url: restaurant.socialLinks?.instagram },
+    { platform: 'facebook' as const, label: 'Facebook', url: restaurant.socialLinks?.facebook },
+    { platform: 'tiktok' as const, label: 'TikTok', url: restaurant.socialLinks?.tiktok },
+  ].filter((profile) => profile.url)
+  const contactPhone = restaurant.whatsappNumber.replace(/[^\d+]/g, '')
   const placeOrder = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
     setCheckoutError('')
@@ -854,7 +979,7 @@ function PublicMenu({ slug }: { slug: string }) {
   }
 
   return <main className="public-menu">
-    <header className="public-header"><a className="public-brand" href="#">{restaurant.logo ? <img className="public-header-logo" src={assetUrl(restaurant.logo)} alt={`${restaurant.name} logo`} /> : <span className="brand-mark"><Icon name="leaf" size={18} /></span>}<span className="public-brand-name">{restaurant.name}</span></a><span className="public-header-note">A menu made with care</span><button className="public-cart-button" onClick={() => setCartOpen(true)}><Icon name="bag" size={17} /> Your order <span>{totalCount}</span></button></header>
+    <header className="public-header"><a className="public-brand" href="#">{restaurant.logo ? <img className="public-header-logo" src={assetUrl(restaurant.logo)} alt={`${restaurant.name} logo`} /> : <span className="brand-mark"><Icon name="leaf" size={18} /></span>}<span className="public-brand-name">{restaurant.name}</span></a><span className="public-header-note">A menu made with care</span><button key={cartAnimationKey} className={`public-cart-button ${cartAnimationKey ? 'cart-bump' : ''}`} onClick={() => setCartOpen(true)}><Icon name="bag" size={17} /> Your order <span>{totalCount}</span></button></header>
     <section className="public-hero">
       <div className="public-hero-inner"><span className="eyebrow">A PLACE TO SLOW DOWN & SAVOR</span><h1>{restaurant.name}</h1><p>{restaurant.address || 'Good food, good company, and a little something for everyone.'}</p><div className="public-hero-details"><span><Icon name="clock" size={15} /> Made fresh, just for you</span>{restaurant.whatsappNumber && <span><Icon name="phone" size={14} /> Order with WhatsApp</span>}</div></div>
       <div className="public-hero-visual" aria-hidden="true"><div className="hero-dish"><div className="hero-dish-food">✿<span>✳</span>✿</div></div><div className="hero-herb">⌁</div><div className="hero-orbit" /></div>
@@ -863,26 +988,64 @@ function PublicMenu({ slug }: { slug: string }) {
       <div className="public-intro"><span className="eyebrow">SOMETHING FOR EVERY MOOD</span><h2>Take a look around.</h2><p>Everything is made with a little extra love.</p></div>
       <div className="public-category-tabs"><button className={activeCategory === 'all' ? 'active' : ''} onClick={() => setActiveCategory('all')}>Everything</button>{categories.map((category) => <button key={category._id} className={activeCategory === category._id ? 'active' : ''} onClick={() => setActiveCategory(category._id)}>{category.name}</button>)}</div>
       {visibleItems.length === 0 ? <div className="public-empty"><Icon name="leaf" size={25} /><h3>Something delicious is on its way.</h3><p>Check back soon for today's menu.</p></div> : <div className="public-items-grid">{visibleItems.map((item) => {
-        const subcategory = subcategories.find((value) => value._id === item.subcategoryId)
         return <article className={`public-item ${!item.isAvailable ? 'public-unavailable' : ''}`} key={item._id}>
-          <div className="public-item-photo"><MenuThumb item={item} large /><span className="photo-stamp">{subcategory?.name || categories.find((category) => category._id === item.categoryId)?.name || 'FROM OUR KITCHEN'}</span>{item.isAvailable && <button className="add-to-order" aria-label={`Add ${item.name} to order`} onClick={() => setQuantity(item._id, (cart[item._id] || 0) + 1)}><Icon name="plus" size={19} /></button>}{!item.isAvailable && <span className="sold-stamp">Back soon</span>}</div>
-          <div className="public-item-copy"><div><h3>{item.name}</h3><p>{item.description || 'Made fresh with love.'}</p></div><b>{formatPrice(item.price, restaurant.currency)}</b></div>{cart[item._id] > 0 && <div className="item-quantity"><span>In your order</span><div><button onClick={() => setQuantity(item._id, cart[item._id] - 1)} aria-label="Decrease quantity"><Icon name="minus" size={14} /></button><b>{cart[item._id]}</b><button onClick={() => setQuantity(item._id, cart[item._id] + 1)} aria-label="Increase quantity"><Icon name="plus" size={14} /></button></div></div>}
+          <button type="button" className="public-item-open" aria-label={`View ${item.name} details${item.isAvailable ? '' : ', currently unavailable'}`} onClick={() => { setSelectedQuantity(cart[item._id] || 1); setSelectedItem(item) }} />
+          <div className="public-item-photo"><MenuThumb item={item} large /></div>
+          <div className="public-item-copy"><h3>{item.name}</h3><b>{formatPrice(item.price, restaurant.currency)}</b></div>
+          {cart[item._id] > 0 && <div className="item-quantity"><span>In your order</span><div className="quantity-controls"><button type="button" onClick={() => setQuantity(item._id, cart[item._id] - 1)} aria-label={`Remove one ${item.name}`}><Icon name="minus" size={14} /></button><b>{cart[item._id]}</b><button type="button" disabled={cart[item._id] >= 99} onClick={() => updateCartItem(item, 1)} aria-label={`Add one ${item.name}`}><Icon name="plus" size={14} /></button></div></div>}
         </article>
       })}</div>}
     </div>
-    <footer className="public-footer"><span className="brand-mark"><Icon name="leaf" size={16} /></span> Made with care at <span>{restaurant.name}</span>.</footer>
-    {totalCount > 0 && <button className="cart-float" onClick={() => setCartOpen(true)}><span><Icon name="bag" size={19} /> Your order <i>{totalCount}</i></span><b>{formatPrice(total, restaurant.currency)}</b><Icon name="arrow" size={17} /></button>}
+    <footer className="public-footer">
+      <div className="public-footer-main">
+        <section className="public-footer-about">
+          <div className="public-footer-heading">{restaurant.logo ? <img src={assetUrl(restaurant.logo)} alt={`${restaurant.name} logo`} /> : <span className="brand-mark"><Icon name="leaf" size={19} /></span>}<h2>{restaurant.name}</h2></div>
+          {restaurant.about && <p>{restaurant.about}</p>}
+        </section>
+        {(contactPhone || restaurant.address || socialProfiles.length > 0) && <section className="public-footer-contact">
+          <h3>Contact & location</h3>
+          {contactPhone && <a href={`tel:${contactPhone}`}><Icon name="phone" size={16} /><span>{restaurant.whatsappNumber}</span></a>}
+          {restaurant.address && <a href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(restaurant.address)}`} target="_blank" rel="noreferrer"><Icon name="pin" size={16} /><span>{restaurant.address}</span></a>}
+          {socialProfiles.length > 0 && <div className="public-social-links" aria-label="Social media">{socialProfiles.map((profile) => <a key={profile.platform} href={profile.url} target="_blank" rel="noreferrer" aria-label={profile.label} title={profile.label}><Icon name={profile.platform} size={17} /></a>)}</div>}
+        </section>}
+        {restaurant.openingHours && restaurant.openingHours.length > 0 && <section className="public-footer-hours">
+          <h3><Icon name="clock" size={16} /> Opening hours</h3>
+          <ul>{restaurant.openingHours.map((hours) => <li key={hours.day}><span>{WEEK_DAYS.find(({ id }) => id === hours.day)?.label || hours.day}</span><b>{hours.isClosed ? 'Closed' : `${hours.open} – ${hours.close}`}</b></li>)}</ul>
+        </section>}
+      </div>
+      <div className="public-footer-bottom">© {CURRENT_YEAR} {restaurant.name}</div>
+    </footer>
+    {addedMessage && <div className="cart-added-toast" role="status" aria-live="polite"><Icon name="check" size={16} />{addedMessage}</div>}
+    {selectedItem && <Modal title={selectedItem.name} subtitle="" className="public-item-dialog" showHeading={false} ariaLabel={selectedItem.name} onClose={() => setSelectedItem(null)}>
+      <div className="public-item-modal">
+        <div className="item-sheet-grabber" />
+        <div className="public-item-modal-photo"><MenuThumb item={selectedItem} large /><button type="button" className="public-item-modal-close" onClick={() => setSelectedItem(null)} aria-label="Close item details"><Icon name="close" size={18} /></button></div>
+        <div className="public-item-modal-content">
+          <h2>{selectedItem.name}</h2>
+          <p>{selectedItem.description || 'Made fresh with love.'}</p>
+          <div className="public-item-modal-quantity" aria-label="Choose quantity">
+            <button type="button" disabled={selectedQuantity <= 1} onClick={() => setSelectedQuantity((quantity) => Math.max(1, quantity - 1))} aria-label="Decrease quantity"><Icon name="minus" size={18} /></button>
+            <span aria-live="polite">{selectedQuantity}</span>
+            <button type="button" disabled={selectedQuantity >= 99} onClick={() => setSelectedQuantity((quantity) => Math.min(99, quantity + 1))} aria-label="Increase quantity"><Icon name="plus" size={18} /></button>
+          </div>
+          <button key={cartAnimationKey} className={`button public-item-add ${addedItemId === selectedItem._id ? 'item-added' : ''}`} disabled={!selectedItem.isAvailable} onClick={() => { updateCartItem(selectedItem, selectedQuantity, 'set'); setSelectedItem(null) }}>
+            {selectedItem.isAvailable ? `${cart[selectedItem._id] ? 'Update Cart' : 'Add to Cart'} - ${formatPrice(selectedItem.price * selectedQuantity, restaurant.currency)}` : 'Currently unavailable'}
+          </button>
+        </div>
+      </div>
+    </Modal>}
+    {totalCount > 0 && <button key={cartAnimationKey} className={`cart-float ${cartAnimationKey ? 'cart-bump' : ''}`} onClick={() => setCartOpen(true)}><span><Icon name="bag" size={19} /> Your order <i>{totalCount}</i></span><b>{formatPrice(total, restaurant.currency)}</b><Icon name="arrow" size={17} /></button>}
     {cartOpen && <div className="drawer-backdrop" onMouseDown={(event) => { if (event.currentTarget === event.target) setCartOpen(false) }}><aside className="cart-drawer"><div className="drawer-heading"><div><span className="eyebrow">A GOOD CHOICE</span><h2>Your order</h2></div><button className="icon-button" onClick={() => setCartOpen(false)} aria-label="Close order"><Icon name="close" /></button></div>{cartItems.length === 0 ? <div className="cart-empty"><Icon name="bag" size={30} /><p>Your order is still a blank page.</p></div> : <><div className="cart-lines">{cartItems.map((item) => <div className="cart-line" key={item._id}><MenuThumb item={item} /><div className="cart-line-info"><b>{item.name}</b><span>{formatPrice(item.price * cart[item._id], restaurant.currency)}</span><div className="quantity-controls"><button type="button" onClick={() => setQuantity(item._id, cart[item._id] - 1)} aria-label="Decrease quantity"><Icon name="minus" size={13} /></button><span>{cart[item._id]}</span><button type="button" onClick={() => setQuantity(item._id, cart[item._id] + 1)} aria-label="Increase quantity"><Icon name="plus" size={13} /></button></div></div></div>)}</div><form className="cart-checkout-form" onSubmit={(event) => void placeOrder(event)}><label className="note-field">Your name<input required autoComplete="name" maxLength={80} value={customerName} onChange={(event) => { setCustomerName(event.target.value); setCheckoutError(''); setWhatsappUrl('') }} placeholder="Name for the order" /></label><label className="note-field">Phone number<input required type="tel" autoComplete="tel" maxLength={24} value={customerPhone} onChange={(event) => { setCustomerPhone(event.target.value); setCheckoutError(''); setWhatsappUrl('') }} placeholder="+974 5555 5555" /></label><label className="note-field">A note for the kitchen <span className="optional">optional</span><textarea rows={2} maxLength={300} value={note} onChange={(event) => { setNote(event.target.value); setCheckoutError(''); setWhatsappUrl('') }} placeholder="Anything we should know?" /></label><div className="cart-total"><span>Total</span><b>{formatPrice(total, restaurant.currency)}</b></div><p className="whatsapp-note">Your details and order will be prepared in WhatsApp. You’ll send it there, and the restaurant will confirm with you.</p>{checkoutError && <div className="form-error" role="alert">{checkoutError}</div>}{whatsappUrl && <a className="whatsapp-fallback" href={whatsappUrl} target="_blank" rel="noreferrer">Open WhatsApp message</a>}<button type="submit" className="button button-dark button-wide" disabled={checkoutBusy || !restaurant.whatsappNumber}>{checkoutBusy ? 'Preparing your order…' : restaurant.whatsappNumber ? 'Continue to WhatsApp' : 'WhatsApp number not available'} <Icon name="phone" size={16} /></button></form></>}</aside></div>}
   </main>
 }
 
-function Modal({ title, subtitle, onClose, children }: { title: string; subtitle: string; onClose: () => void; children: ReactNode }) {
+function Modal({ title, subtitle, onClose, children, className = '', showHeading = true, ariaLabel }: { title: string; subtitle: string; onClose: () => void; children: ReactNode; className?: string; showHeading?: boolean; ariaLabel?: string }) {
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => { if (event.key === 'Escape') onClose() }
     window.addEventListener('keydown', onKeyDown)
     return () => window.removeEventListener('keydown', onKeyDown)
   }, [onClose])
-  return <div className="modal-backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget) onClose() }}><section className="modal" role="dialog" aria-modal="true" aria-labelledby="modal-title"><div className="modal-heading"><div><span className="eyebrow">A LITTLE SOMETHING NEW</span><h2 id="modal-title">{title}</h2><p>{subtitle}</p></div><button className="icon-button" onClick={onClose} aria-label="Close"><Icon name="close" /></button></div>{children}</section></div>
+  return <div className={`modal-backdrop ${className ? `${className}-backdrop` : ''}`} onMouseDown={(event) => { if (event.target === event.currentTarget) onClose() }}><section className={`modal ${className}`} role="dialog" aria-modal="true" aria-labelledby={showHeading ? 'modal-title' : undefined} aria-label={showHeading ? undefined : ariaLabel}>{showHeading && <div className="modal-heading"><div><span className="eyebrow">A LITTLE SOMETHING NEW</span><h2 id="modal-title">{title}</h2><p>{subtitle}</p></div><button className="icon-button" onClick={onClose} aria-label="Close"><Icon name="close" /></button></div>}{children}</section></div>
 }
 
 function EmptyState({ title, body, action, onClick }: { title: string; body: string; action?: string; onClick?: () => void }) {
