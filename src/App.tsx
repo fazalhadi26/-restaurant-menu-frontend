@@ -673,12 +673,18 @@ function PublicMenu({ slug }: { slug: string }) {
         <div className="item-sheet-grabber" />
         <div className="public-item-modal-photo"><MenuThumb item={selectedItem} large /><button type="button" className="public-item-modal-close" onClick={() => setSelectedItem(null)} aria-label="Close item details"><Icon name="close" size={18} /></button></div>
         <div className="public-item-modal-content">
-          <h2>{selectedItem.name}</h2>
+          <div className="public-item-modal-heading">
+            <div><span className="eyebrow">{categories.find((category) => category._id === selectedItem.categoryId)?.name || 'MENU ITEM'}</span><h2>{selectedItem.name}</h2></div>
+            <span className="public-item-modal-price">{formatPrice(selectedItem.price, restaurant.currency)}</span>
+          </div>
           <p>{selectedItem.description || 'Made fresh with love.'}</p>
-          <div className="public-item-modal-quantity" aria-label="Choose quantity">
-            <button type="button" disabled={selectedQuantity <= 1} onClick={() => setSelectedQuantity((quantity) => Math.max(1, quantity - 1))} aria-label="Decrease quantity"><Icon name="minus" size={18} /></button>
-            <span aria-live="polite">{selectedQuantity}</span>
-            <button type="button" disabled={selectedQuantity >= 99} onClick={() => setSelectedQuantity((quantity) => Math.min(99, quantity + 1))} aria-label="Increase quantity"><Icon name="plus" size={18} /></button>
+          <div className="public-item-modal-quantity-row">
+            <span>Quantity</span>
+            <div className="public-item-modal-quantity" aria-label="Choose quantity">
+              <button type="button" disabled={selectedQuantity <= 1} onClick={() => setSelectedQuantity((quantity) => Math.max(1, quantity - 1))} aria-label="Decrease quantity"><Icon name="minus" size={18} /></button>
+              <span aria-live="polite">{selectedQuantity}</span>
+              <button type="button" disabled={selectedQuantity >= 99} onClick={() => setSelectedQuantity((quantity) => Math.min(99, quantity + 1))} aria-label="Increase quantity"><Icon name="plus" size={18} /></button>
+            </div>
           </div>
           <button key={cartAnimationKey} className={`button public-item-add ${addedItemId === selectedItem._id ? 'item-added' : ''}`} disabled={!selectedItem.isAvailable} onClick={() => { updateCartItem(selectedItem, selectedQuantity, 'set'); setSelectedItem(null) }}>
             {selectedItem.isAvailable ? `${cart[selectedItem._id] ? 'Update Cart' : 'Add to Cart'} - ${formatPrice(selectedItem.price * selectedQuantity, restaurant.currency)}` : 'Currently unavailable'}

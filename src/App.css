@@ -4348,15 +4348,15 @@ select:focus {
 }
 
 .public-item-dialog {
-  width: min(100%, 440px);
+  width: min(100%, 520px);
   max-height: min(92dvh, 780px);
   overflow: auto;
   padding: 0;
-  border: 1px solid #efefe9;
-  border-radius: 18px;
+  border: 1px solid #e3eae3;
+  border-radius: 20px;
   color: #35473a;
-  background: #fffefa;
-  box-shadow: 0 24px 70px rgba(17, 34, 23, 0.2);
+  background: #fff;
+  box-shadow: 0 28px 80px rgba(20, 38, 27, 0.24);
 }
 
 .public-item-modal {
@@ -4369,7 +4369,7 @@ select:focus {
 
 .public-item-modal-photo {
   position: relative;
-  height: min(42vh, 330px);
+  height: clamp(220px, 40vh, 340px);
   min-height: 220px;
   overflow: hidden;
   background: #f0ecdf;
@@ -4389,47 +4389,97 @@ select:focus {
   height: 38px;
   display: grid;
   place-items: center;
-  border: 1px solid rgba(55, 75, 58, 0.12);
-  border-radius: 50%;
+  border: 1px solid rgba(255, 255, 255, 0.7);
+  border-radius: 12px;
   color: #35473a;
   background: rgba(255, 254, 250, 0.9);
+  box-shadow: 0 4px 14px rgba(23, 39, 27, 0.12);
   cursor: pointer;
   backdrop-filter: blur(8px);
 }
 
 .public-item-modal-content {
   display: grid;
-  gap: 15px;
-  padding: 20px 24px 24px;
+  gap: 18px;
+  padding: 24px 26px 26px;
+}
+
+.public-item-modal-heading {
+  min-width: 0;
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 14px;
+}
+
+.public-item-modal-heading > div {
+  min-width: 0;
+}
+
+.public-item-modal-heading .eyebrow {
+  display: block;
+  margin-bottom: 5px;
+  color: #68816d;
+  font-size: 10px;
+}
+
+.public-item-modal-price {
+  flex: 0 0 auto;
+  padding: 7px 10px;
+  border: 1px solid #dfeade;
+  border-radius: 9px;
+  color: #315d3d;
+  background: #eff6ee;
+  font-size: 13px;
+  font-weight: 750;
+  white-space: nowrap;
 }
 
 .public-item-modal-content h2 {
+  overflow-wrap: anywhere;
   margin: 0;
   color: #35473a;
-  font-size: 23px;
-  font-weight: 680;
+  font-size: 25px;
+  font-weight: 650;
   letter-spacing: -0.035em;
+  line-height: 1.2;
 }
 
 .public-item-modal-content > p {
   margin: 0;
   color: #788176;
-  font-size: 12px;
+  font-size: 14px;
   line-height: 1.65;
+}
+
+.public-item-modal-quantity-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 12px;
+  border: 1px solid #e6ece6;
+  border-radius: 13px;
+  color: #526357;
+  background: #f8faf8;
+  font-size: 13px;
+  font-weight: 650;
 }
 
 .public-item-modal-quantity {
   display: flex;
   align-items: center;
-  justify-content: center;
-  gap: 15px;
-  padding: 2px 0;
+  gap: 5px;
+  padding: 3px;
+  border: 1px solid #e4eae4;
+  border-radius: 999px;
+  background: #fff;
 }
 
 .public-item-modal-quantity button,
 .public-item-modal-quantity > span {
-  width: 48px;
-  height: 48px;
+  width: 38px;
+  height: 38px;
   display: grid;
   place-items: center;
   border-radius: 50%;
@@ -4438,7 +4488,7 @@ select:focus {
 
 .public-item-modal-quantity button {
   border: 0;
-  background: #eff3eb;
+  background: #eff4ee;
   cursor: pointer;
   transition: background 140ms ease, transform 140ms ease;
 }
@@ -4454,7 +4504,7 @@ select:focus {
 }
 
 .public-item-modal-quantity > span {
-  border: 2px solid #81917f;
+  border: 0;
   color: #35473a;
   font-size: 16px;
   font-weight: 650;
@@ -4462,15 +4512,15 @@ select:focus {
 
 .public-item-add {
   width: 100%;
-  min-height: 54px;
+  min-height: 56px;
   border: 0;
-  border-radius: 999px;
+  border-radius: 12px;
   color: #fff;
   background: #49664e;
-  font-size: 14px;
+  font-size: 15px;
   font-weight: 700;
   letter-spacing: 0;
-  box-shadow: 0 5px 16px rgba(0, 0, 0, 0.2);
+  box-shadow: 0 5px 14px rgba(42, 77, 50, 0.16);
 }
 
 .public-item-add:hover:not(:disabled) {
@@ -4559,17 +4609,31 @@ select:focus {
   }
 
   .public-item-modal-photo {
-    height: min(38dvh, 310px);
+    height: min(38dvh, 300px);
     min-height: 190px;
   }
 
   .public-item-modal-content {
-    gap: 14px;
+    gap: 15px;
     padding: 18px 22px 24px;
   }
 
   .public-item-modal-content h2 {
-    font-size: 22px;
+    font-size: 23px;
+  }
+
+  .public-item-modal-price {
+    padding: 6px 8px;
+    font-size: 12px;
+  }
+
+  .public-item-modal-content > p {
+    font-size: 13px;
+  }
+
+  .public-item-modal-quantity-row {
+    padding: 8px 10px;
+    font-size: 12px;
   }
 }
 
