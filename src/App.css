@@ -4058,10 +4058,10 @@ select:focus {
 
 .public-footer {
   display: block;
-  padding: 34px clamp(20px, 6vw, 90px) 18px;
-  border-top: 1px solid #e8ece8;
+  padding: clamp(34px, 5vw, 58px) clamp(16px, 6vw, 90px) 20px;
+  border-top: 1px solid #e1e9e2;
   color: #637168;
-  background: #f8faf8;
+  background: linear-gradient(180deg, #f8faf8 0%, #f1f6f2 100%);
   font-family: var(--sans);
   font-size: 11px;
   font-style: normal;
@@ -4070,8 +4070,8 @@ select:focus {
 .public-footer-main {
   max-width: 1180px;
   display: grid;
-  grid-template-columns: minmax(0, 1.25fr) repeat(2, minmax(180px, 1fr));
-  gap: 34px;
+  grid-template-columns: minmax(0, 1.3fr) repeat(2, minmax(0, 1fr));
+  gap: clamp(22px, 4vw, 48px);
   margin: 0 auto;
 }
 
@@ -4101,7 +4101,7 @@ select:focus {
   overflow-wrap: anywhere;
   margin: 0;
   color: #2f4035;
-  font-size: 17px;
+  font-size: clamp(17px, 2vw, 20px);
   font-weight: 650;
   letter-spacing: -0.03em;
 }
@@ -4110,7 +4110,7 @@ select:focus {
   max-width: 400px;
   margin: 13px 0 0;
   color: #78857c;
-  font-size: 11px;
+  font-size: 12px;
   line-height: 1.7;
   white-space: pre-line;
 }
@@ -4120,21 +4120,27 @@ select:focus {
   display: flex;
   align-items: center;
   gap: 8px;
-  margin: 3px 0 13px;
+  margin: 3px 0 15px;
   color: #36483c;
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 700;
+  letter-spacing: 0.01em;
 }
 
 .public-footer-contact > a {
   display: flex;
   align-items: flex-start;
   gap: 9px;
-  margin: 10px 0;
+  margin: 11px 0;
   color: #69786e;
-  font-size: 10px;
-  line-height: 1.5;
+  font-size: 11px;
+  line-height: 1.6;
   text-decoration: none;
+  transition: color 140ms ease;
+}
+
+.public-footer-contact > a:hover {
+  color: #315d3d;
 }
 
 .public-footer-contact > a svg {
@@ -4148,30 +4154,32 @@ select:focus {
 
 .public-social-links {
   display: flex;
-  gap: 8px;
-  margin-top: 15px;
+  gap: 9px;
+  margin-top: 17px;
 }
 
 .public-social-links a {
-  width: 32px;
-  height: 32px;
+  width: 36px;
+  height: 36px;
   display: grid;
   place-items: center;
   border: 1px solid #e0e8e1;
-  border-radius: 50%;
+  border-radius: 10px;
   color: #4e7058;
   background: #fff;
-  transition: color 140ms ease, background 140ms ease;
+  transition: color 140ms ease, background 140ms ease, border-color 140ms ease, transform 140ms ease;
 }
 
 .public-social-links a:hover {
+  border-color: #42694d;
   color: #fff;
   background: #42694d;
+  transform: translateY(-1px);
 }
 
 .public-footer-hours ul {
   display: grid;
-  gap: 8px;
+  gap: 0;
   margin: 0;
   padding: 0;
   list-style: none;
@@ -4181,30 +4189,36 @@ select:focus {
   display: flex;
   justify-content: space-between;
   gap: 12px;
+  padding: 8px 0;
+  border-bottom: 1px solid #e5ebe5;
   color: #77847a;
-  font-size: 9px;
+  font-size: 10px;
+}
+
+.public-footer-hours li:last-child {
+  border-bottom: 0;
 }
 
 .public-footer-hours li b {
   color: #43564a;
-  font-size: 9px;
+  font-size: 10px;
   font-weight: 600;
   text-align: right;
 }
 
 .public-footer-bottom {
   max-width: 1180px;
-  margin: 25px auto 0;
-  padding-top: 14px;
+  margin: 28px auto 0;
+  padding-top: 15px;
   border-top: 1px solid #e6ebe6;
   color: #929e95;
-  font-size: 9px;
+  font-size: 10px;
 }
 
 @media (max-width: 760px) {
   .public-footer-main {
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 28px 20px;
+    gap: 30px 24px;
   }
 
   .public-footer-about {
@@ -4228,11 +4242,57 @@ select:focus {
 
   .public-footer-main {
     grid-template-columns: minmax(0, 1fr);
-    gap: 25px;
+    gap: 0;
   }
 
   .public-footer-about {
     grid-column: auto;
+    padding-bottom: 21px;
+  }
+
+  .public-footer-contact,
+  .public-footer-hours {
+    padding: 20px 0;
+    border-top: 1px solid #e3eae4;
+  }
+
+  .public-footer-heading > img,
+  .public-footer-heading > .brand-mark {
+    width: 40px;
+    height: 40px;
+    flex-basis: 40px;
+  }
+
+  .public-footer-heading h2 {
+    font-size: 17px;
+  }
+
+  .public-footer-about > p {
+    font-size: 12px;
+  }
+
+  .public-footer-contact > a {
+    margin: 12px 0;
+    font-size: 12px;
+  }
+
+  .public-social-links a {
+    width: 40px;
+    height: 40px;
+  }
+
+  .public-footer-hours li {
+    font-size: 11px;
+  }
+
+  .public-footer-hours li b {
+    font-size: 11px;
+  }
+
+  .public-footer-bottom {
+    margin-top: 12px;
+    padding-top: 14px;
+    text-align: center;
   }
 }
 
