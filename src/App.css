@@ -4615,3 +4615,108 @@ select:focus {
     display: none;
   }
 }
+
+.dashboard-shell {
+  font-family: var(--sans);
+}
+
+.dashboard-shell h1,
+.dashboard-shell h2,
+.dashboard-shell h3,
+.dashboard-shell h4,
+.dashboard-shell .stat-value,
+.dashboard-shell .restaurant-monogram {
+  font-family: var(--sans);
+}
+
+.dashboard-shell .page-heading h1 {
+  font-size: clamp(34px, 3vw, 40px);
+}
+
+.dashboard-shell .page-heading p,
+.dashboard-shell .page-wrap p {
+  font-size: 13px;
+}
+
+.dashboard-shell .page-wrap label {
+  font-size: 12px;
+}
+
+.dashboard-shell .page-wrap input,
+.dashboard-shell .page-wrap select,
+.dashboard-shell .page-wrap textarea {
+  font-size: 13px;
+}
+
+.dashboard-shell .eyebrow {
+  font-size: 10px;
+}
+
+.dashboard-shell .breadcrumb,
+.dashboard-shell .side-link {
+  font-size: 13px;
+}
+
+.dashboard-shell .button {
+  font-size: 13px;
+}
+
+.dashboard-shell .stat-label,
+.dashboard-shell .sidebar-help p,
+.dashboard-shell .account-info span,
+.dashboard-shell .stat-detail {
+  font-size: 11px;
+}
+
+.dashboard-shell .stat-value {
+  font-size: 30px;
+  font-weight: 650;
+}
+
+.dashboard-shell .account-info b {
+  font-size: 13px;
+}
+
+.dashboard-shell .menu-card-body p {
+  font-size: 12px;
+}
+
+.dashboard-shell .menu-card-meta,
+.dashboard-shell .availability {
+  font-size: 11px;
+}
+
+.dashboard-shell .panel-header h3,
+.dashboard-shell .section-title h3,
+.dashboard-shell .small-form h3,
+.dashboard-shell .settings-title h3,
+.dashboard-shell .logo-card h3 {
+  font-size: 17px;
+}
+
+.dashboard-shell .restaurant-table th {
+  font-size: 10px;
+}
+
+.dashboard-shell .restaurant-table td {
+  font-size: 12px;
+}
+
+.dashboard-shell .managed-restaurant b {
+  font-size: 12px;
+}
+
+.dashboard-shell .managed-restaurant small,
+.dashboard-shell .owner-cell small {
+  font-size: 10px;
+}
+
+@media (max-width: 600px) {
+  .dashboard-shell .page-heading h1 {
+    font-size: 30px;
+  }
+
+  .dashboard-shell .side-link {
+    font-size: clamp(9px, 2.6vw, 10px);
+  }
+}
