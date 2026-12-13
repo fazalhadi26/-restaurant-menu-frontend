@@ -693,7 +693,50 @@ function PublicMenu({ slug }: { slug: string }) {
       </div>
     </Modal>}
     {totalCount > 0 && <button key={cartAnimationKey} className={`cart-float ${cartAnimationKey ? 'cart-bump' : ''}`} onClick={() => setCartOpen(true)}><span><Icon name="bag" size={19} /> Your order <i>{totalCount}</i></span><b>{formatPrice(total, restaurant.currency)}</b><Icon name="arrow" size={17} /></button>}
-    {cartOpen && <div className="drawer-backdrop" onMouseDown={(event) => { if (event.currentTarget === event.target) setCartOpen(false) }}><aside className="cart-drawer"><div className="drawer-heading"><div><span className="eyebrow">A GOOD CHOICE</span><h2>Your order</h2></div><button className="icon-button" onClick={() => setCartOpen(false)} aria-label="Close order"><Icon name="close" /></button></div>{cartItems.length === 0 ? <div className="cart-empty"><Icon name="bag" size={30} /><p>Your order is still a blank page.</p></div> : <><div className="cart-lines">{cartItems.map((item) => <div className="cart-line" key={item._id}><MenuThumb item={item} /><div className="cart-line-info"><b>{item.name}</b><span>{formatPrice(item.price * cart[item._id], restaurant.currency)}</span><div className="quantity-controls"><button type="button" onClick={() => setQuantity(item._id, cart[item._id] - 1)} aria-label="Decrease quantity"><Icon name="minus" size={13} /></button><span>{cart[item._id]}</span><button type="button" onClick={() => setQuantity(item._id, cart[item._id] + 1)} aria-label="Increase quantity"><Icon name="plus" size={13} /></button></div></div></div>)}</div><form className="cart-checkout-form" onSubmit={(event) => void placeOrder(event)}><label className="note-field">Your name<input required autoComplete="name" maxLength={80} value={customerName} onChange={(event) => { setCustomerName(event.target.value); setCheckoutError(''); setWhatsappUrl('') }} placeholder="Name for the order" /></label><label className="note-field">Phone number<input required type="tel" autoComplete="tel" maxLength={24} value={customerPhone} onChange={(event) => { setCustomerPhone(event.target.value); setCheckoutError(''); setWhatsappUrl('') }} placeholder="+974 5555 5555" /></label><label className="note-field">A note for the kitchen <span className="optional">optional</span><textarea rows={2} maxLength={300} value={note} onChange={(event) => { setNote(event.target.value); setCheckoutError(''); setWhatsappUrl('') }} placeholder="Anything we should know?" /></label><div className="cart-total"><span>Total</span><b>{formatPrice(total, restaurant.currency)}</b></div><p className="whatsapp-note">Your details and order will be prepared in WhatsApp. You’ll send it there, and the restaurant will confirm with you.</p>{checkoutError && <div className="form-error" role="alert">{checkoutError}</div>}{whatsappUrl && <a className="whatsapp-fallback" href={whatsappUrl} target="_blank" rel="noreferrer">Open WhatsApp message</a>}<button type="submit" className="button button-dark button-wide" disabled={checkoutBusy || !restaurant.whatsappNumber}>{checkoutBusy ? 'Preparing your order…' : restaurant.whatsappNumber ? 'Continue to WhatsApp' : 'WhatsApp number not available'} <Icon name="phone" size={16} /></button></form></>}</aside></div>}
+    {cartOpen && (
+      <div className="drawer-backdrop" onMouseDown={(event) => { if (event.currentTarget === event.target) setCartOpen(false) }}>
+        <aside className="cart-drawer">
+          <div className="drawer-heading">
+            <div><span className="eyebrow">A GOOD CHOICE</span><h2>Your order</h2></div>
+            <button className="icon-button" onClick={() => setCartOpen(false)} aria-label="Close order"><Icon name="close" /></button>
+          </div>
+          {cartItems.length === 0 ? (
+            <div className="cart-empty"><Icon name="bag" size={30} /><p>Your order is still a blank page.</p></div>
+          ) : (
+            <>
+              <div className="cart-lines">
+                {cartItems.map((item) => (
+                  <div className="cart-line" key={item._id}>
+                    <MenuThumb item={item} />
+                    <div className="cart-line-info">
+                      <b>{item.name}</b>
+                      <span>{formatPrice(item.price * cart[item._id], restaurant.currency)}</span>
+                      <div className="quantity-controls">
+                        <button type="button" onClick={() => setQuantity(item._id, cart[item._id] - 1)} aria-label="Decrease quantity"><Icon name="minus" size={13} /></button>
+                        <span>{cart[item._id]}</span>
+                        <button type="button" onClick={() => setQuantity(item._id, cart[item._id] + 1)} aria-label="Increase quantity"><Icon name="plus" size={13} /></button>
+                      </div>
+                    </div>
+                  </div>
+                ))}
+              </div>
+              <form className="cart-checkout-form" onSubmit={(event) => void placeOrder(event)}>
+                <div className="cart-total"><span>Total</span><b>{formatPrice(total, restaurant.currency)}</b></div>
+                <label className="note-field">Your name<input required autoComplete="name" maxLength={80} value={customerName} onChange={(event) => { setCustomerName(event.target.value); setCheckoutError(''); setWhatsappUrl('') }} placeholder="Name for the order" /></label>
+                <label className="note-field">Phone number<input required type="tel" autoComplete="tel" maxLength={24} value={customerPhone} onChange={(event) => { setCustomerPhone(event.target.value); setCheckoutError(''); setWhatsappUrl('') }} placeholder="+974 5555 5555" /></label>
+                <label className="note-field">A note for the kitchen <span className="optional">optional</span><textarea rows={2} maxLength={300} value={note} onChange={(event) => { setNote(event.target.value); setCheckoutError(''); setWhatsappUrl('') }} placeholder="Anything we should know?" /></label>
+                <p className="whatsapp-note">Your details and order will be prepared in WhatsApp. You’ll send it there, and the restaurant will confirm with you.</p>
+                {checkoutError && <div className="form-error" role="alert">{checkoutError}</div>}
+                {whatsappUrl && <a className="whatsapp-fallback" href={whatsappUrl} target="_blank" rel="noreferrer">Open WhatsApp message</a>}
+                <button type="submit" className="button button-dark button-wide" disabled={checkoutBusy || !restaurant.whatsappNumber}>
+                  {checkoutBusy ? 'Preparing your order…' : restaurant.whatsappNumber ? 'Continue to WhatsApp' : 'WhatsApp number not available'} <Icon name="phone" size={16} />
+                </button>
+              </form>
+            </>
+          )}
+        </aside>
+      </div>
+    )}
   </main>
 }
 
