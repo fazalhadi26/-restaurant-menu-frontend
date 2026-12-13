@@ -2130,7 +2130,7 @@ textarea {
 .public-menu-content {
   max-width: 1120px;
   margin: 0 auto;
-  padding: 56px 28px 40px;
+  padding: 0px 28px 40px;
 }
 
 .public-intro {
@@ -2159,7 +2159,7 @@ textarea {
   display: flex;
   justify-content: flex-start;
   gap: 5px;
-  margin: 25px auto 27px;
+  margin: 10px auto;
   padding: 3px 0 6px;
   overscroll-behavior-x: contain;
   scroll-snap-type: x proximity;
@@ -2985,7 +2985,7 @@ textarea {
   }
 
   .public-menu-content {
-    padding: 38px 14px 28px;
+    padding: 0px 14px 28px;
   }
 
   .public-intro h2 {
@@ -2996,8 +2996,8 @@ textarea {
     width: auto;
     max-width: none;
     justify-content: flex-start;
-    margin: 20px -14px 18px;
-    padding: 3px 14px;
+    margin: 10px 0;
+    padding: 3px 0;
   }
 
   .public-category-tabs button {

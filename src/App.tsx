@@ -610,12 +610,7 @@ function PublicMenu({ slug }: { slug: string }) {
     if (event.key === 'Enter' || event.key === ' ') prepareCartAudio()
   }}>
     <header className="public-header"><a className="public-brand" href="#">{restaurant.logo ? <img className="public-header-logo" src={assetUrl(restaurant.logo)} alt={`${restaurant.name} logo`} /> : <span className="brand-mark"><Icon name="leaf" size={18} /></span>}<span className="public-brand-name">{restaurant.name}</span></a><span className="public-header-note">A menu made with care</span><button key={cartAnimationKey} className={`public-cart-button ${cartAnimationKey ? 'cart-bump' : ''}`} onClick={() => setCartOpen(true)}><Icon name="bag" size={17} /> Your order <span>{totalCount}</span></button></header>
-    <section className="public-hero">
-      <div className="public-hero-inner"><span className="eyebrow">A PLACE TO SLOW DOWN & SAVOR</span><h1>{restaurant.name}</h1><p>{restaurant.address || 'Good food, good company, and a little something for everyone.'}</p><div className="public-hero-details"><span><Icon name="clock" size={15} /> Made fresh, just for you</span>{restaurant.whatsappNumber && <span><Icon name="phone" size={14} /> Order with WhatsApp</span>}</div></div>
-      <div className="public-hero-visual" aria-hidden="true"><div className="hero-dish"><div className="hero-dish-food">✿<span>✳</span>✿</div></div><div className="hero-herb">⌁</div><div className="hero-orbit" /></div>
-    </section>
     <div className="public-menu-content">
-      <div className="public-intro"><span className="eyebrow">SOMETHING FOR EVERY MOOD</span><h2>Take a look around.</h2><p>Everything is made with a little extra love.</p></div>
       <div className="public-category-tabs"><button className={activeCategory === 'all' ? 'active' : ''} onClick={() => setActiveCategory('all')}>Everything</button>{categories.map((category) => <button key={category._id} className={activeCategory === category._id ? 'active' : ''} onClick={() => setActiveCategory(category._id)}>{category.name}</button>)}</div>
       {visibleItems.length === 0 ? <div className="public-empty"><Icon name="leaf" size={25} /><h3>Something delicious is on its way.</h3><p>Check back soon for today's menu.</p></div> : <div className="public-items-grid">{visibleItems.map((item) => {
         return <article className={`public-item ${!item.isAvailable ? 'public-unavailable' : ''}`} key={item._id}>
