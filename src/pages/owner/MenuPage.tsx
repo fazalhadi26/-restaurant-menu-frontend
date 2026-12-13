@@ -34,9 +34,9 @@ export function MenuPage({ token, restaurant, categories, subcategories, items, 
 
   return (
     <div className="page-wrap">
-      <div className="page-heading heading-with-action">
+      <div className="page-heading heading-with-action menu-page-heading">
         <div><span className="eyebrow">THE GOOD STUFF</span><h1>Your menu</h1><p>A little something for everyone.</p></div>
-        <button className="button button-dark" onClick={() => setEditing(null)}><Icon name="plus" /> Add a menu item</button>
+        <button className="button button-dark menu-add-button" onClick={() => setEditing(null)}><Icon name="plus" /> Add a menu item</button>
       </div>
       <section className="menu-toolbar">
         <div className="filter-tabs"><button className={categoryFilter === 'all' ? 'selected' : ''} onClick={() => setCategoryFilter('all')}>All items <span>{items.length}</span></button>{categories.map((category) => <button key={category._id} className={categoryFilter === category._id ? 'selected' : ''} onClick={() => setCategoryFilter(category._id)}>{category.name}</button>)}</div>
