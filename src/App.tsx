@@ -887,7 +887,7 @@ function PublicMenu({ slug }: { slug: string }) {
     })
     if (quantity !== currentQuantity) playCartSound(quantity > currentQuantity ? 'add' : 'remove')
   }
-  const playCartSound = (action: 'add' | 'remove') => {
+  const getCartAudioContext = () => {
     if (typeof window.AudioContext === 'undefined') return
     let context = audioContext.current
     try {
@@ -899,6 +899,19 @@ function PublicMenu({ slug }: { slug: string }) {
       console.warn('Could not initialize the cart sound.', soundError)
       return
     }
+    return context
+  }
+  const prepareCartAudio = () => {
+    const context = getCartAudioContext()
+    if (context && context.state !== 'running') {
+      void context.resume().catch((soundError: unknown) => {
+        console.warn('Could not prepare the cart sound.', soundError)
+      })
+    }
+  }
+  const playCartSound = (action: 'add' | 'remove') => {
+    const context = getCartAudioContext()
+    if (!context) return
 
     const playTone = () => {
       const start = context.currentTime + 0.01
@@ -919,8 +932,14 @@ function PublicMenu({ slug }: { slug: string }) {
       })
     }
 
-    if (context.state === 'running') playTone()
-    else void context.resume().then(playTone).catch((soundError: unknown) => {
+    if (context.state === 'running') {
+      playTone()
+      return
+    }
+
+    const resumePromise = context.resume()
+    playTone()
+    void resumePromise.catch((soundError: unknown) => {
       console.warn('Could not play the cart sound.', soundError)
     })
   }
@@ -984,7 +1003,9 @@ function PublicMenu({ slug }: { slug: string }) {
     }
   }
 
-  return <main className="public-menu">
+  return <main className="public-menu" onPointerDownCapture={prepareCartAudio} onKeyDownCapture={(event) => {
+    if (event.key === 'Enter' || event.key === ' ') prepareCartAudio()
+  }}>
     <header className="public-header"><a className="public-brand" href="#">{restaurant.logo ? <img className="public-header-logo" src={assetUrl(restaurant.logo)} alt={`${restaurant.name} logo`} /> : <span className="brand-mark"><Icon name="leaf" size={18} /></span>}<span className="public-brand-name">{restaurant.name}</span></a><span className="public-header-note">A menu made with care</span><button key={cartAnimationKey} className={`public-cart-button ${cartAnimationKey ? 'cart-bump' : ''}`} onClick={() => setCartOpen(true)}><Icon name="bag" size={17} /> Your order <span>{totalCount}</span></button></header>
     <section className="public-hero">
       <div className="public-hero-inner"><span className="eyebrow">A PLACE TO SLOW DOWN & SAVOR</span><h1>{restaurant.name}</h1><p>{restaurant.address || 'Good food, good company, and a little something for everyone.'}</p><div className="public-hero-details"><span><Icon name="clock" size={15} /> Made fresh, just for you</span>{restaurant.whatsappNumber && <span><Icon name="phone" size={14} /> Order with WhatsApp</span>}</div></div>
