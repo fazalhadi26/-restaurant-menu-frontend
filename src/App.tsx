@@ -503,7 +503,8 @@ function Overview({ restaurant, publicUrl, stats, items, categories, onNavigate 
       <div className="stats-grid">
         <StatCard label="Menu items" value={stats.items} detail={`${stats.availableItems} currently available`} icon="menu" tint="peach" />
         <StatCard label="Categories" value={stats.categories} detail={`${stats.subcategories} subcategories`} icon="layers" tint="sage" />
-        <StatCard label="Your menu" value="Live" detail="Ready for your guests" icon="qr" tint="lavender" />
+        <StatCard label="Available dishes" value={stats.availableItems} detail={`${stats.items - stats.availableItems} currently unavailable`} icon="check" tint="lavender" />
+        <StatCard label="Public menu" value="Live" detail="Ready for your guests" icon="external" tint="sage" />
       </div>
       <div className="overview-grid">
         <section className="panel welcome-panel">
