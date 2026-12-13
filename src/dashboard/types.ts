@@ -6,6 +6,7 @@ export type Restaurant = {
   _id: string
   name: string
   logo: string
+  heroImages?: string[]
   slug: string
   about?: string
   address: string

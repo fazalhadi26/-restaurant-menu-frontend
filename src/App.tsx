@@ -447,6 +447,7 @@ function PublicMenu({ slug }: { slug: string }) {
   const [data, setData] = useState<{ restaurant: Restaurant; categories: Category[]; subcategories: Subcategory[]; items: MenuItem[] } | null>(null)
   const [error, setError] = useState('')
   const [activeCategory, setActiveCategory] = useState('all')
+  const [heroSlideIndex, setHeroSlideIndex] = useState(0)
   const [cart, setCart] = useState<Record<string, number>>({})
   const [selectedItem, setSelectedItem] = useState<MenuItem | null>(null)
   const [selectedQuantity, setSelectedQuantity] = useState(1)
@@ -468,6 +469,20 @@ function PublicMenu({ slug }: { slug: string }) {
       .then(setData)
       .catch((requestError: unknown) => setError(requestError instanceof Error ? requestError.message : 'This menu is not available.'))
   }, [slug])
+
+  const heroImages = data?.restaurant.heroImages || []
+
+  useEffect(() => {
+    setHeroSlideIndex(0)
+  }, [slug])
+
+  useEffect(() => {
+    if (heroImages.length < 2 || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
+    const timer = window.setInterval(() => {
+      setHeroSlideIndex((current) => (current + 1) % heroImages.length)
+    }, 5000)
+    return () => window.clearInterval(timer)
+  }, [heroImages.length])
 
   useEffect(() => () => {
     if (addedFeedbackTimer.current !== null) window.clearTimeout(addedFeedbackTimer.current)
@@ -610,6 +625,18 @@ function PublicMenu({ slug }: { slug: string }) {
     if (event.key === 'Enter' || event.key === ' ') prepareCartAudio()
   }}>
     <header className="public-header"><a className="public-brand" href="#">{restaurant.logo ? <img className="public-header-logo" src={assetUrl(restaurant.logo)} alt={`${restaurant.name} logo`} /> : <span className="brand-mark"><Icon name="leaf" size={18} /></span>}<span className="public-brand-name">{restaurant.name}</span></a><span className="public-header-note">A menu made with care</span><button key={cartAnimationKey} className={`public-cart-button ${cartAnimationKey ? 'cart-bump' : ''}`} onClick={() => setCartOpen(true)}><Icon name="bag" size={17} /> Your order <span>{totalCount}</span></button></header>
+    {heroImages.length > 0 && <section className="public-hero-carousel" role="region" aria-label={`${restaurant.name} featured photos`} aria-roledescription="carousel">
+      {heroImages.map((image, index) => <div className={`public-hero-slide ${index === heroSlideIndex ? 'active' : ''}`} key={image} aria-hidden={index !== heroSlideIndex}>
+        <img src={assetUrl(image)} alt={`${restaurant.name} featured photo ${index + 1}`} />
+      </div>)}
+      {heroImages.length > 1 && <>
+        <button type="button" className="public-hero-arrow previous" aria-label="Previous featured photo" onClick={() => setHeroSlideIndex((current) => (current - 1 + heroImages.length) % heroImages.length)}>‹</button>
+        <button type="button" className="public-hero-arrow next" aria-label="Next featured photo" onClick={() => setHeroSlideIndex((current) => (current + 1) % heroImages.length)}>›</button>
+        <div className="public-hero-dots" role="group" aria-label="Choose a featured photo">
+          {heroImages.map((image, index) => <button type="button" key={image} className={index === heroSlideIndex ? 'active' : ''} aria-label={`Show featured photo ${index + 1}`} aria-pressed={index === heroSlideIndex} onClick={() => setHeroSlideIndex(index)} />)}
+        </div>
+      </>}
+    </section>}
     <div className="public-menu-content">
       <div className="public-category-tabs"><button className={activeCategory === 'all' ? 'active' : ''} onClick={() => setActiveCategory('all')}>Everything</button>{categories.map((category) => <button key={category._id} className={activeCategory === category._id ? 'active' : ''} onClick={() => setActiveCategory(category._id)}>{category.name}</button>)}</div>
       {visibleItems.length === 0 ? <div className="public-empty"><Icon name="leaf" size={25} /><h3>Something delicious is on its way.</h3><p>Check back soon for today's menu.</p></div> : <div className="public-items-grid">{visibleItems.map((item) => {

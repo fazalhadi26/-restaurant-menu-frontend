@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from 'react'
+import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { api, assetUrl } from '../../api'
 import type { OpeningHour, Restaurant, SocialLinks, Weekday } from '../../dashboard/types'
 import { WEEK_DAYS } from '../../dashboard/types'
@@ -24,8 +24,19 @@ export function RestaurantPage({ token, restaurant, publicUrl, onSave, flash }: 
   )))
   const [hoursEnabled, setHoursEnabled] = useState(Boolean(restaurant.openingHours?.length))
   const [logo, setLogo] = useState<File | null>(null)
+  const [heroImages, setHeroImages] = useState<{ file: File; previewUrl: string }[]>([])
+  const [removingHeroImage, setRemovingHeroImage] = useState('')
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
+  const heroPreviewUrls = useRef(new Set<string>())
+  const savedHeroImages = restaurant.heroImages || []
+  const remainingHeroSlots = Math.max(0, 5 - savedHeroImages.length - heroImages.length)
+
+  useEffect(() => () => {
+    heroPreviewUrls.current.forEach((previewUrl) => URL.revokeObjectURL(previewUrl))
+    heroPreviewUrls.current.clear()
+  }, [])
+
   const update = (key: keyof typeof form) => (event: React.ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>) => {
     setForm((current) => ({ ...current, [key]: event.target.type === 'checkbox' ? (event.target as HTMLInputElement).checked : event.target.value }))
   }
@@ -34,6 +45,43 @@ export function RestaurantPage({ token, restaurant, publicUrl, onSave, flash }: 
   }
   const updateOpeningHour = (day: Weekday, update: Partial<OpeningHour>) => {
     setOpeningHours((current) => current.map((hours) => hours.day === day ? { ...hours, ...update } : hours))
+  }
+  const selectHeroImages = (event: React.ChangeEvent<HTMLInputElement>) => {
+    const selectedFiles = Array.from(event.currentTarget.files || [])
+    event.currentTarget.value = ''
+    const allowedTypes = ['image/jpeg', 'image/png', 'image/webp', 'image/gif']
+    const validFiles = selectedFiles.filter((file) => allowedTypes.includes(file.type) && file.size <= 5 * 1024 * 1024)
+    if (validFiles.length !== selectedFiles.length) setError('Hero images must be JPG, PNG, WebP, or GIF files up to 5 MB each.')
+    else setError('')
+    if (validFiles.length > remainingHeroSlots) setError(`You can add up to ${remainingHeroSlots} more hero image${remainingHeroSlots === 1 ? '' : 's'}.`)
+    const filesToAdd = validFiles.slice(0, remainingHeroSlots)
+    const previews = filesToAdd.map((file) => {
+      const previewUrl = URL.createObjectURL(file)
+      heroPreviewUrls.current.add(previewUrl)
+      return { file, previewUrl }
+    })
+    if (previews.length) setHeroImages((current) => [...current, ...previews])
+  }
+  const removePendingHeroImage = (index: number) => {
+    const pendingImage = heroImages[index]
+    if (pendingImage) {
+      URL.revokeObjectURL(pendingImage.previewUrl)
+      heroPreviewUrls.current.delete(pendingImage.previewUrl)
+      setHeroImages((current) => current.filter((_, currentIndex) => currentIndex !== index))
+    }
+  }
+  const removeHeroImage = async (image: string) => {
+    setRemovingHeroImage(image)
+    setError('')
+    try {
+      await api('/restaurant/hero-images', { method: 'DELETE', token, body: { image } })
+      await onSave()
+      flash('Hero image removed.')
+    } catch (requestError) {
+      setError(requestError instanceof Error ? requestError.message : 'Could not remove this hero image.')
+    } finally {
+      setRemovingHeroImage('')
+    }
   }
   const submit = async (event: FormEvent) => {
     event.preventDefault()
@@ -50,8 +98,16 @@ export function RestaurantPage({ token, restaurant, publicUrl, onSave, flash }: 
         body.set('image', logo)
         await api('/restaurant/logo', { method: 'POST', token, body })
       }
+      if (heroImages.length) {
+        const body = new FormData()
+        heroImages.forEach(({ file }) => body.append('images', file))
+        await api('/restaurant/hero-images', { method: 'POST', token, body })
+      }
       await onSave()
       flash('Restaurant profile saved.')
+      heroImages.forEach(({ previewUrl }) => URL.revokeObjectURL(previewUrl))
+      heroPreviewUrls.current.clear()
+      setHeroImages([])
       setLogo(null)
     } catch (requestError) {
       setError(requestError instanceof Error ? requestError.message : 'Could not save your profile.')
@@ -66,6 +122,28 @@ export function RestaurantPage({ token, restaurant, publicUrl, onSave, flash }: 
       <div className="settings-main">
         <section className="panel settings-card"><div className="settings-title"><span className="settings-icon"><Icon name="store" /></span><div><h3>The essentials</h3><p>Your name, your place, your way.</p></div></div>
           <div className="settings-fields"><label>Restaurant name<input required maxLength={100} value={form.name} onChange={update('name')} /></label><label>About your restaurant<textarea rows={3} maxLength={600} value={form.about} onChange={update('about')} placeholder="Tell guests what makes your restaurant special." /></label><label>Address / location<textarea rows={2} maxLength={300} value={form.address} onChange={update('address')} placeholder="Street, neighborhood, city" /></label><div className="form-row"><label>WhatsApp / contact number<input value={form.whatsappNumber} onChange={update('whatsappNumber')} placeholder="+974 5555 5555" /></label><label>Currency<select value={form.currency} onChange={update('currency')}><option>QAR</option><option>USD</option><option>EUR</option><option>GBP</option><option>AED</option><option>SAR</option><option>KWD</option></select></label></div></div>
+        </section>
+        <section className="panel settings-card hero-images-settings">
+          <div className="settings-title"><span className="settings-icon peach"><Icon name="camera" /></span><div><h3>Public hero images</h3><p>Choose up to five photos to feature in a slider on your public menu.</p></div></div>
+          <div className="hero-image-gallery">
+            {savedHeroImages.map((image, index) => <div className="hero-image-tile" key={image}>
+              <img src={assetUrl(image)} alt={`Public menu hero ${index + 1}`} />
+              <span>Image {index + 1}</span>
+              <button type="button" className="hero-image-remove" aria-label={`Remove hero image ${index + 1}`} disabled={Boolean(removingHeroImage)} onClick={() => void removeHeroImage(image)}><Icon name="trash" size={14} /></button>
+            </div>)}
+            {heroImages.map((image, index) => <div className="hero-image-tile hero-image-pending" key={image.previewUrl}>
+              <img src={image.previewUrl} alt={`New hero image ${index + 1}`} />
+              <span>Pending</span>
+              <button type="button" className="hero-image-remove" aria-label={`Remove selected hero image ${index + 1}`} onClick={() => removePendingHeroImage(index)}><Icon name="close" size={14} /></button>
+            </div>)}
+            {remainingHeroSlots > 0 && <label className="hero-image-add">
+              <Icon name="plus" size={21} />
+              <b>Add photos</b>
+              <small>{remainingHeroSlots} slot{remainingHeroSlots === 1 ? '' : 's'} left</small>
+              <input type="file" accept="image/jpeg,image/png,image/webp,image/gif" multiple disabled={busy || Boolean(removingHeroImage)} onChange={selectHeroImages} />
+            </label>}
+          </div>
+          <p className="hero-image-note">{savedHeroImages.length + heroImages.length} of 5 images · JPG, PNG, WebP or GIF · up to 5 MB each</p>
         </section>
         <section className="panel settings-card"><div className="settings-title"><span className="settings-icon peach"><Icon name="external" /></span><div><h3>Social media</h3><p>Add the social profiles guests can find you on.</p></div></div>
           <div className="settings-fields"><label>Instagram<input type="url" maxLength={300} value={form.socialLinks.instagram} onChange={updateSocialLink('instagram')} placeholder="https://instagram.com/yourrestaurant" /></label><label>Facebook<input type="url" maxLength={300} value={form.socialLinks.facebook} onChange={updateSocialLink('facebook')} placeholder="https://facebook.com/yourrestaurant" /></label><label>TikTok<input type="url" maxLength={300} value={form.socialLinks.tiktok} onChange={updateSocialLink('tiktok')} placeholder="https://tiktok.com/@yourrestaurant" /></label></div>

@@ -5323,3 +5323,228 @@ select:focus {
     order: 1;
   }
 }
+
+.public-hero-carousel {
+  position: relative;
+  isolation: isolate;
+  width: 100%;
+  height: clamp(210px, 32vw, 420px);
+  overflow: hidden;
+  background: #e9eee8;
+}
+
+.public-hero-carousel::after {
+  position: absolute;
+  z-index: 1;
+  inset: 45% 0 0;
+  background: linear-gradient(transparent, rgba(20, 32, 24, 0.22));
+  content: "";
+  pointer-events: none;
+}
+
+.public-hero-slide {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  transform: scale(1.015);
+  transition: opacity 550ms ease, transform 5s ease;
+}
+
+.public-hero-slide.active {
+  opacity: 1;
+  transform: scale(1);
+}
+
+.public-hero-slide img {
+  width: 100%;
+  height: 100%;
+  display: block;
+  object-fit: cover;
+  object-position: center;
+}
+
+.public-hero-arrow {
+  position: absolute;
+  z-index: 2;
+  top: 50%;
+  width: 42px;
+  height: 42px;
+  display: grid;
+  place-items: center;
+  border: 1px solid rgba(255, 255, 255, 0.7);
+  border-radius: 50%;
+  color: #fff;
+  background: rgba(25, 38, 29, 0.4);
+  font-size: 25px;
+  line-height: 1;
+  transform: translateY(-50%);
+  cursor: pointer;
+  backdrop-filter: blur(5px);
+}
+
+.public-hero-arrow:hover {
+  background: rgba(25, 38, 29, 0.68);
+}
+
+.public-hero-arrow.previous {
+  left: clamp(12px, 3vw, 36px);
+}
+
+.public-hero-arrow.next {
+  right: clamp(12px, 3vw, 36px);
+}
+
+.public-hero-dots {
+  position: absolute;
+  z-index: 2;
+  right: 0;
+  bottom: 14px;
+  left: 0;
+  display: flex;
+  justify-content: center;
+  gap: 7px;
+}
+
+.public-hero-dots button {
+  width: 8px;
+  height: 8px;
+  padding: 0;
+  border: 1px solid rgba(255, 255, 255, 0.9);
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.48);
+  cursor: pointer;
+}
+
+.public-hero-dots button.active {
+  width: 20px;
+  border-radius: 99px;
+  background: #fff;
+}
+
+@media (max-width: 600px) {
+  .public-hero-carousel {
+    height: clamp(170px, 52vw, 280px);
+  }
+
+  .public-hero-arrow {
+    width: 34px;
+    height: 34px;
+    font-size: 22px;
+  }
+
+  .public-hero-dots {
+    bottom: 10px;
+  }
+}
+
+.hero-images-settings {
+  display: grid;
+  gap: 16px;
+}
+
+.hero-image-gallery {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(118px, 1fr));
+  gap: 11px;
+}
+
+.hero-image-tile,
+.hero-image-add {
+  position: relative;
+  min-width: 0;
+  aspect-ratio: 4 / 3;
+  overflow: hidden;
+  border: 1px solid #dfe7df;
+  border-radius: 10px;
+  background: #f4f7f3;
+}
+
+.hero-image-tile > img {
+  width: 100%;
+  height: 100%;
+  display: block;
+  object-fit: cover;
+}
+
+.hero-image-tile > span {
+  position: absolute;
+  bottom: 7px;
+  left: 7px;
+  max-width: calc(100% - 48px);
+  overflow: hidden;
+  padding: 4px 7px;
+  border-radius: 6px;
+  color: #435448;
+  background: rgba(255, 255, 255, 0.92);
+  font-size: 10px;
+  font-weight: 650;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.hero-image-pending {
+  border-style: dashed;
+}
+
+.hero-image-remove {
+  position: absolute;
+  top: 7px;
+  right: 7px;
+  width: 29px;
+  height: 29px;
+  display: grid;
+  place-items: center;
+  border: 1px solid rgba(255, 255, 255, 0.8);
+  border-radius: 8px;
+  color: #754d48;
+  background: rgba(255, 255, 255, 0.94);
+  cursor: pointer;
+}
+
+.hero-image-remove:disabled {
+  opacity: 0.6;
+  cursor: wait;
+}
+
+.hero-image-add {
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  gap: 5px;
+  padding: 10px;
+  border-style: dashed;
+  color: #55725b;
+  background: #fafcf9;
+  text-align: center;
+  cursor: pointer;
+  transition: border-color 150ms ease, background 150ms ease;
+}
+
+.hero-image-add:hover {
+  border-color: #91aa94;
+  background: #f2f7f1;
+}
+
+.hero-image-add b {
+  color: #42584a;
+  font-size: 11px;
+}
+
+.hero-image-add small,
+.hero-image-note {
+  color: #849188;
+  font-size: 10px;
+}
+
+.hero-image-add input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.hero-image-note {
+  margin: -5px 0 0;
+}
