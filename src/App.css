@@ -2478,6 +2478,11 @@ textarea {
   font-size: 12px;
 }
 
+.cart-total span {
+  font-size: 14px;
+  font-weight: 700;
+}
+
 .cart-total b {
   color: #354c3b;
   font-family: var(--serif);
@@ -4296,6 +4301,42 @@ select:focus {
     margin-top: 12px;
     padding-top: 14px;
     text-align: center;
+  }
+}
+
+@media (min-width: 601px) {
+  .public-footer {
+    font-size: 15px;
+  }
+
+  .public-category-tabs button {
+    font-size: 13px;
+  }
+
+  .public-footer-heading h2 {
+    font-size: clamp(21px, 2.4vw, 24px);
+  }
+
+  .public-footer-about > p {
+    font-size: 16px;
+  }
+
+  .public-footer-contact h3,
+  .public-footer-hours h3 {
+    font-size: 16px;
+  }
+
+  .public-footer-contact > a {
+    font-size: 15px;
+  }
+
+  .public-footer-hours li,
+  .public-footer-hours li b {
+    font-size: 14px;
+  }
+
+  .public-footer-bottom {
+    font-size: 13px;
   }
 }
 
