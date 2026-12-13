@@ -2414,6 +2414,8 @@ textarea {
   display: flex;
   align-items: center;
   gap: 12px;
+  padding-bottom: 13px;
+  border-bottom: 1px solid #eaeae3;
 }
 
 .cart-line > .menu-thumb {
@@ -2471,6 +2473,7 @@ textarea {
   justify-content: space-between;
   padding: 15px 0;
   border-top: 1px solid #eaeae3;
+  border-bottom: 1px solid #eaeae3;
   color: #677164;
   font-size: 12px;
 }
