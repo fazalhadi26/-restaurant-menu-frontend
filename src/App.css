@@ -4063,7 +4063,7 @@ select:focus {
   color: #637168;
   background: linear-gradient(180deg, #f8faf8 0%, #f1f6f2 100%);
   font-family: var(--sans);
-  font-size: 11px;
+  font-size: 13px;
   font-style: normal;
 }
 
@@ -4101,7 +4101,7 @@ select:focus {
   overflow-wrap: anywhere;
   margin: 0;
   color: #2f4035;
-  font-size: clamp(17px, 2vw, 20px);
+  font-size: clamp(19px, 2.2vw, 22px);
   font-weight: 650;
   letter-spacing: -0.03em;
 }
@@ -4110,7 +4110,7 @@ select:focus {
   max-width: 400px;
   margin: 13px 0 0;
   color: #78857c;
-  font-size: 12px;
+  font-size: 14px;
   line-height: 1.7;
   white-space: pre-line;
 }
@@ -4122,7 +4122,7 @@ select:focus {
   gap: 8px;
   margin: 3px 0 15px;
   color: #36483c;
-  font-size: 12px;
+  font-size: 14px;
   font-weight: 700;
   letter-spacing: 0.01em;
 }
@@ -4133,7 +4133,7 @@ select:focus {
   gap: 9px;
   margin: 11px 0;
   color: #69786e;
-  font-size: 11px;
+  font-size: 13px;
   line-height: 1.6;
   text-decoration: none;
   transition: color 140ms ease;
@@ -4192,7 +4192,7 @@ select:focus {
   padding: 8px 0;
   border-bottom: 1px solid #e5ebe5;
   color: #77847a;
-  font-size: 10px;
+  font-size: 12px;
 }
 
 .public-footer-hours li:last-child {
@@ -4201,7 +4201,7 @@ select:focus {
 
 .public-footer-hours li b {
   color: #43564a;
-  font-size: 10px;
+  font-size: 12px;
   font-weight: 600;
   text-align: right;
 }
@@ -4212,7 +4212,7 @@ select:focus {
   padding-top: 15px;
   border-top: 1px solid #e6ebe6;
   color: #929e95;
-  font-size: 10px;
+  font-size: 11px;
 }
 
 @media (max-width: 760px) {
@@ -4264,16 +4264,16 @@ select:focus {
   }
 
   .public-footer-heading h2 {
-    font-size: 17px;
+    font-size: 19px;
   }
 
   .public-footer-about > p {
-    font-size: 12px;
+    font-size: 13px;
   }
 
   .public-footer-contact > a {
     margin: 12px 0;
-    font-size: 12px;
+    font-size: 13px;
   }
 
   .public-social-links a {
@@ -4282,11 +4282,11 @@ select:focus {
   }
 
   .public-footer-hours li {
-    font-size: 11px;
+    font-size: 12px;
   }
 
   .public-footer-hours li b {
-    font-size: 11px;
+    font-size: 12px;
   }
 
   .public-footer-bottom {
