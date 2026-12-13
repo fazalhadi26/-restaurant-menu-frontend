@@ -5293,3 +5293,13 @@ select:focus {
     display: inline;
   }
 }
+
+@media (max-width: 600px) {
+  .category-layout > :first-child {
+    order: 2;
+  }
+
+  .category-layout > :nth-child(2) {
+    order: 1;
+  }
+}
