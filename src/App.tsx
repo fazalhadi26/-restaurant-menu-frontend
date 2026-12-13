@@ -233,11 +233,11 @@ function Dashboard({ token, user, setUser, onSignOut }: { token: string; user: U
         </div>
       </aside>
       <section className="dashboard-main">
-        <header className="topbar">
+        <header className="topbar owner-topbar">
           <div className="breadcrumb">{restaurant?.logo && <img className="dashboard-topbar-logo" src={assetUrl(restaurant.logo)} alt={`${restaurant.name} logo`} />}Workspace <span>/</span> <b>{nav.find((item) => item.id === view)?.label}</b></div>
           <div className="topbar-actions">
             <span className="live-pill"><i /> Menu is live</span>
-            <a className="button button-outline button-small" href={publicUrl} target="_blank" rel="noreferrer">View your menu <Icon name="external" size={14} /></a>
+            <a className="button button-outline button-small topbar-menu-link" href={publicUrl} target="_blank" rel="noreferrer"><span className="topbar-menu-full">View your menu</span><span className="topbar-menu-short">View menu</span><Icon name="external" size={14} /></a>
           </div>
         </header>
         <div className="dashboard-content">

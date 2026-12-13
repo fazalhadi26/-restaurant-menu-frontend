@@ -7,9 +7,9 @@ import { CURRENT_YEAR } from '../../dashboard/types'
 export function OverviewPage({ restaurant, publicUrl, stats, items, categories, onNavigate }: { restaurant: Restaurant; publicUrl: string; stats: DashboardStats; items: MenuItem[]; categories: Category[]; onNavigate: (view: View) => void }) {
   return (
     <div className="page-wrap">
-      <div className="page-heading heading-with-action">
+      <div className="page-heading heading-with-action overview-page-heading">
         <div><span className="eyebrow">YOUR LITTLE CORNER OF THE INTERNET</span><h1>Good morning, {restaurant.name.split(' ')[0]} <span className="wave">✳</span></h1><p>Here’s how your menu is looking today.</p></div>
-        <button className="button button-dark" onClick={() => onNavigate('menu')}><Icon name="plus" /> Add a menu item</button>
+        <button className="button button-dark overview-add-button" onClick={() => onNavigate('menu')}><Icon name="plus" /> Add a menu item</button>
       </div>
       <div className="stats-grid">
         <StatCard label="Menu items" value={stats.items} detail={`${stats.availableItems} currently available`} icon="menu" tint="peach" />
