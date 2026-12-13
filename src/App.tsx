@@ -242,7 +242,7 @@ function Dashboard({ token, user, setUser, onSignOut }: { token: string; user: U
   return (
     <main className="dashboard-shell">
       <aside className="sidebar">
-        <a className="brand" href="/" onClick={(event) => { event.preventDefault(); setView('overview') }}><span className="brand-mark"><Icon name="leaf" size={19} /></span> thyme<span>.</span></a>
+        <a className="brand" href="/" onClick={(event) => { event.preventDefault(); setView('overview') }}><span className={`brand-mark ${restaurant?.logo ? 'restaurant-brand-mark' : ''}`}>{restaurant?.logo ? <img src={assetUrl(restaurant.logo)} alt="" /> : <Icon name="leaf" size={19} />}</span><span className="restaurant-brand-name">{restaurant?.name || 'Restaurant'}</span></a>
         <div className="sidebar-section-label">WORKSPACE</div>
         <nav className="side-nav">
           {nav.map((item) => <button key={item.id} className={`side-link ${view === item.id ? 'active' : ''}`} onClick={() => setView(item.id)}><Icon name={item.icon} /><span>{item.label}</span>{item.id === 'menu' && items.length > 0 && <span className="nav-count">{items.length}</span>}</button>)}
@@ -254,7 +254,7 @@ function Dashboard({ token, user, setUser, onSignOut }: { token: string; user: U
       </aside>
       <section className="dashboard-main">
         <header className="topbar">
-          <div className="breadcrumb">Workspace <span>/</span> <b>{nav.find((item) => item.id === view)?.label}</b></div>
+          <div className="breadcrumb">{restaurant?.logo && <img className="dashboard-topbar-logo" src={assetUrl(restaurant.logo)} alt={`${restaurant.name} logo`} />}Workspace <span>/</span> <b>{nav.find((item) => item.id === view)?.label}</b></div>
           <div className="topbar-actions">
             <span className="live-pill"><i /> Menu is live</span>
             <a className="button button-outline button-small" href={publicUrl} target="_blank" rel="noreferrer">View your menu <Icon name="external" size={14} /></a>
@@ -522,7 +522,7 @@ function Overview({ restaurant, publicUrl, stats, items, categories, onNavigate 
         <div className="section-title"><div><span className="eyebrow">FRESH FROM THE KITCHEN</span><h3>Your menu items</h3></div><button className="text-link" onClick={() => onNavigate('menu')}>See all <Icon name="arrow" size={15} /></button></div>
         {items.length === 0 ? <EmptyState title="Your menu is waiting" body="Add your first dish and make your digital menu feel like home." action="Add a menu item" onClick={() => onNavigate('menu')} /> : <div className="recent-items">{items.slice(0, 4).map((item) => <div className="recent-item" key={item._id}><MenuThumb item={item} /><span className="recent-copy"><b>{item.name}</b><small>{categories.find((category) => category._id === item.categoryId)?.name || 'Uncategorized'}</small></span><b className="price">{formatPrice(item.price, restaurant.currency)}</b><span className={`availability ${item.isAvailable ? 'available' : 'unavailable'}`}>{item.isAvailable ? 'Available' : 'Sold out'}</span></div>)}</div>}
       </section>
-      <div className="dashboard-footer">Made with care, served with thyme. <span>© {CURRENT_YEAR} thyme</span></div>
+      <div className="dashboard-footer"><div className="dashboard-footer-brand">{restaurant.logo && <img className="dashboard-footer-logo" src={assetUrl(restaurant.logo)} alt="" />}<span>Made with care.</span></div><span>© {CURRENT_YEAR} {restaurant.name}</span></div>
     </div>
   )
 }
@@ -854,7 +854,7 @@ function PublicMenu({ slug }: { slug: string }) {
   }
 
   return <main className="public-menu">
-    <header className="public-header"><a className="public-brand" href="#"><span className="brand-mark"><Icon name="leaf" size={18} /></span> thyme<span>.</span></a><span className="public-header-note">A menu made with care</span><button className="public-cart-button" onClick={() => setCartOpen(true)}><Icon name="bag" size={17} /> Your order <span>{totalCount}</span></button></header>
+    <header className="public-header"><a className="public-brand" href="#">{restaurant.logo ? <img className="public-header-logo" src={assetUrl(restaurant.logo)} alt={`${restaurant.name} logo`} /> : <span className="brand-mark"><Icon name="leaf" size={18} /></span>}<span className="public-brand-name">{restaurant.name}</span></a><span className="public-header-note">A menu made with care</span><button className="public-cart-button" onClick={() => setCartOpen(true)}><Icon name="bag" size={17} /> Your order <span>{totalCount}</span></button></header>
     <section className="public-hero">
       <div className="public-hero-inner"><span className="eyebrow">A PLACE TO SLOW DOWN & SAVOR</span><h1>{restaurant.name}</h1><p>{restaurant.address || 'Good food, good company, and a little something for everyone.'}</p><div className="public-hero-details"><span><Icon name="clock" size={15} /> Made fresh, just for you</span>{restaurant.whatsappNumber && <span><Icon name="phone" size={14} /> Order with WhatsApp</span>}</div></div>
       <div className="public-hero-visual" aria-hidden="true"><div className="hero-dish"><div className="hero-dish-food">✿<span>✳</span>✿</div></div><div className="hero-herb">⌁</div><div className="hero-orbit" /></div>
@@ -870,7 +870,7 @@ function PublicMenu({ slug }: { slug: string }) {
         </article>
       })}</div>}
     </div>
-    <footer className="public-footer"><span className="brand-mark"><Icon name="leaf" size={16} /></span> Made with care, served with thyme. <span>{restaurant.name}</span></footer>
+    <footer className="public-footer"><span className="brand-mark"><Icon name="leaf" size={16} /></span> Made with care at <span>{restaurant.name}</span>.</footer>
     {totalCount > 0 && <button className="cart-float" onClick={() => setCartOpen(true)}><span><Icon name="bag" size={19} /> Your order <i>{totalCount}</i></span><b>{formatPrice(total, restaurant.currency)}</b><Icon name="arrow" size={17} /></button>}
     {cartOpen && <div className="drawer-backdrop" onMouseDown={(event) => { if (event.currentTarget === event.target) setCartOpen(false) }}><aside className="cart-drawer"><div className="drawer-heading"><div><span className="eyebrow">A GOOD CHOICE</span><h2>Your order</h2></div><button className="icon-button" onClick={() => setCartOpen(false)} aria-label="Close order"><Icon name="close" /></button></div>{cartItems.length === 0 ? <div className="cart-empty"><Icon name="bag" size={30} /><p>Your order is still a blank page.</p></div> : <><div className="cart-lines">{cartItems.map((item) => <div className="cart-line" key={item._id}><MenuThumb item={item} /><div className="cart-line-info"><b>{item.name}</b><span>{formatPrice(item.price * cart[item._id], restaurant.currency)}</span><div className="quantity-controls"><button type="button" onClick={() => setQuantity(item._id, cart[item._id] - 1)} aria-label="Decrease quantity"><Icon name="minus" size={13} /></button><span>{cart[item._id]}</span><button type="button" onClick={() => setQuantity(item._id, cart[item._id] + 1)} aria-label="Increase quantity"><Icon name="plus" size={13} /></button></div></div></div>)}</div><form className="cart-checkout-form" onSubmit={(event) => void placeOrder(event)}><label className="note-field">Your name<input required autoComplete="name" maxLength={80} value={customerName} onChange={(event) => { setCustomerName(event.target.value); setCheckoutError(''); setWhatsappUrl('') }} placeholder="Name for the order" /></label><label className="note-field">Phone number<input required type="tel" autoComplete="tel" maxLength={24} value={customerPhone} onChange={(event) => { setCustomerPhone(event.target.value); setCheckoutError(''); setWhatsappUrl('') }} placeholder="+974 5555 5555" /></label><label className="note-field">A note for the kitchen <span className="optional">optional</span><textarea rows={2} maxLength={300} value={note} onChange={(event) => { setNote(event.target.value); setCheckoutError(''); setWhatsappUrl('') }} placeholder="Anything we should know?" /></label><div className="cart-total"><span>Total</span><b>{formatPrice(total, restaurant.currency)}</b></div><p className="whatsapp-note">Your details and order will be prepared in WhatsApp. You’ll send it there, and the restaurant will confirm with you.</p>{checkoutError && <div className="form-error" role="alert">{checkoutError}</div>}{whatsappUrl && <a className="whatsapp-fallback" href={whatsappUrl} target="_blank" rel="noreferrer">Open WhatsApp message</a>}<button type="submit" className="button button-dark button-wide" disabled={checkoutBusy || !restaurant.whatsappNumber}>{checkoutBusy ? 'Preparing your order…' : restaurant.whatsappNumber ? 'Continue to WhatsApp' : 'WhatsApp number not available'} <Icon name="phone" size={16} /></button></form></>}</aside></div>}
   </main>
