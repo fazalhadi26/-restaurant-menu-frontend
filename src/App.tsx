@@ -3,8 +3,8 @@ import { api, assetUrl } from './api'
 import { CURRENT_YEAR, MENU_LANGUAGES } from './dashboard/types'
 import type { AdminStats, AdminView, ApiRestaurantResponse, Category, CategoriesResponse, DashboardStats, IconName, ItemsResponse, ManagedRestaurant, MenuItem, MenuLanguage, Restaurant, Subcategory, User, View, Weekday } from './dashboard/types'
 import { getPublicMenuCopy } from './dashboard/publicMenuCopy'
-import { Icon, MenuThumb, Modal } from './dashboard/ui'
-import { formatPrice } from './dashboard/format'
+import { Icon, ItemPrice, MenuThumb, Modal } from './dashboard/ui'
+import { formatPrice, getMenuItemPrice } from './dashboard/format'
 import { CategoriesPage } from './pages/owner/CategoriesPage'
 import { MenuPage } from './pages/owner/MenuPage'
 import { OverviewPage } from './pages/owner/OverviewPage'
@@ -502,7 +502,7 @@ function PublicMenu({ slug }: { slug: string }) {
   const visibleItems = useMemo(() => (data?.items || []).filter((item) => activeCategory === 'all' || item.categoryId === activeCategory), [data?.items, activeCategory])
   const cartItems = (data?.items || []).filter((item) => cart[item._id] > 0)
   const totalCount = Object.values(cart).reduce((sum, quantity) => sum + quantity, 0)
-  const total = cartItems.reduce((sum, item) => sum + item.price * cart[item._id], 0)
+  const total = cartItems.reduce((sum, item) => sum + getMenuItemPrice(item) * cart[item._id], 0)
   const setQuantity = (itemId: string, quantity: number) => {
     const currentQuantity = cart[itemId] || 0
     setCheckoutError('')
@@ -654,7 +654,7 @@ function PublicMenu({ slug }: { slug: string }) {
         return <article className={`public-item ${!item.isAvailable ? 'public-unavailable' : ''}`} key={item._id}>
           <button type="button" className="public-item-open" aria-label={`${item.name}${item.isAvailable ? '' : `, ${copy.unavailable}`}`} onClick={() => { setSelectedQuantity(cart[item._id] || 1); setSelectedItem(item) }} />
           <div className="public-item-photo"><MenuThumb item={item} large /></div>
-          <div className="public-item-copy"><h3>{item.name}</h3><b>{formatPrice(item.price, restaurant.currency)}</b></div>
+          <div className="public-item-copy"><h3>{item.name}</h3><ItemPrice item={item} currency={restaurant.currency} className="public-item-price-display" /></div>
           {cart[item._id] > 0 && <div className="item-quantity"><span>{copy.inOrder}</span><div className="quantity-controls"><button type="button" onClick={() => setQuantity(item._id, cart[item._id] - 1)} aria-label={`${copy.removeOne} ${item.name}`}><Icon name="minus" size={14} /></button><b>{cart[item._id]}</b><button type="button" disabled={cart[item._id] >= 99} onClick={() => updateCartItem(item, 1)} aria-label={`${copy.addOne} ${item.name}`}><Icon name="plus" size={14} /></button></div></div>}
         </article>
       })}</div>}
@@ -686,7 +686,7 @@ function PublicMenu({ slug }: { slug: string }) {
         <div className="public-item-modal-content">
           <div className="public-item-modal-heading">
             <div><span className="eyebrow">{categories.find((category) => category._id === selectedItem.categoryId)?.name || copy.menuItem}</span><h2>{selectedItem.name}</h2></div>
-            <span className="public-item-modal-price">{formatPrice(selectedItem.price, restaurant.currency)}</span>
+            <ItemPrice item={selectedItem} currency={restaurant.currency} className="public-item-modal-price-display" />
           </div>
           <p>{selectedItem.description || copy.madeFresh}</p>
           <div className="public-item-modal-quantity-row">
@@ -698,7 +698,7 @@ function PublicMenu({ slug }: { slug: string }) {
             </div>
           </div>
           <button key={cartAnimationKey} className={`button public-item-add ${addedItemId === selectedItem._id ? 'item-added' : ''}`} disabled={!selectedItem.isAvailable} onClick={() => { updateCartItem(selectedItem, selectedQuantity, 'set'); setSelectedItem(null) }}>
-            {selectedItem.isAvailable ? `${cart[selectedItem._id] ? copy.updateCart : copy.addToCart} - ${formatPrice(selectedItem.price * selectedQuantity, restaurant.currency)}` : copy.unavailableButton}
+            {selectedItem.isAvailable ? `${cart[selectedItem._id] ? copy.updateCart : copy.addToCart} - ${formatPrice(getMenuItemPrice(selectedItem) * selectedQuantity, restaurant.currency)}` : copy.unavailableButton}
           </button>
         </div>
       </div>
@@ -721,7 +721,7 @@ function PublicMenu({ slug }: { slug: string }) {
                     <MenuThumb item={item} />
                     <div className="cart-line-info">
                       <b>{item.name}</b>
-                      <span>{formatPrice(item.price * cart[item._id], restaurant.currency)}</span>
+                      <span>{formatPrice(getMenuItemPrice(item) * cart[item._id], restaurant.currency)}</span>
                       <div className="quantity-controls">
                         <button type="button" onClick={() => setQuantity(item._id, cart[item._id] - 1)} aria-label={copy.decrease}><Icon name="minus" size={13} /></button>
                         <span>{cart[item._id]}</span>

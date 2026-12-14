@@ -51,6 +51,7 @@ export type MenuItem = {
   name: string
   description: string
   price: number
+  discountedPrice?: number | null
   image: string
   isAvailable: boolean
   categoryId: string

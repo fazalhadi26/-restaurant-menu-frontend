@@ -2,8 +2,7 @@ import { useEffect, useState, type FormEvent } from 'react'
 import { Button, Dialog, Field, IconButton, Input, NativeSelect, Portal, Textarea } from '@chakra-ui/react'
 import { api } from '../../api'
 import type { Category, MenuItem, Restaurant, Subcategory } from '../../dashboard/types'
-import { EmptyState, Icon, MenuThumb } from '../../dashboard/ui'
-import { formatPrice } from '../../dashboard/format'
+import { EmptyState, Icon, ItemPrice, MenuThumb } from '../../dashboard/ui'
 
 export function MenuPage({ token, restaurant, categories, subcategories, items, refresh, flash }: { token: string; restaurant: Restaurant; categories: Category[]; subcategories: Subcategory[]; items: MenuItem[]; refresh: () => Promise<void>; flash: (message: string) => void }) {
   const [categoryFilter, setCategoryFilter] = useState('all')
@@ -55,7 +54,7 @@ export function MenuPage({ token, restaurant, categories, subcategories, items, 
             </div>
             <div className="menu-card-body">
               <div className="menu-card-meta">{categories.find((category) => category._id === item.categoryId)?.name || 'Uncategorized'}{item.subcategoryId && ` · ${subcategories.find((subcategory) => subcategory._id === item.subcategoryId)?.name || ''}`}</div>
-              <div className="menu-card-title"><h3>{item.name}</h3><b>{formatPrice(item.price, restaurant.currency)}</b></div>
+              <div className="menu-card-title"><h3>{item.name}</h3><ItemPrice item={item} currency={restaurant.currency} /></div>
               <p>{item.description || 'A little deliciousness, made fresh.'}</p>
               <button className={`availability-toggle ${item.isAvailable ? 'on' : ''}`} aria-pressed={item.isAvailable} onClick={() => void toggleAvailability(item)}><span />{item.isAvailable ? 'Available' : 'Sold out'}</button>
             </div>
@@ -71,6 +70,7 @@ function ItemModal({ token, categories, subcategories, item, onClose, onSaved }:
   const [name, setName] = useState(item?.name || '')
   const [description, setDescription] = useState(item?.description || '')
   const [price, setPrice] = useState(item ? String(item.price) : '')
+  const [discountedPrice, setDiscountedPrice] = useState(item?.discountedPrice != null ? String(item.discountedPrice) : '')
   const [categoryId, setCategoryId] = useState(item?.categoryId || categories[0]?._id || '')
   const [subcategoryId, setSubcategoryId] = useState(item?.subcategoryId || '')
   const [image, setImage] = useState<File | null>(null)
@@ -90,12 +90,17 @@ function ItemModal({ token, categories, subcategories, item, onClose, onSaved }:
 
   const submit = async (event: FormEvent) => {
     event.preventDefault()
+    if (discountedPrice !== '' && (!Number.isFinite(Number(discountedPrice)) || Number(discountedPrice) < 0 || Number(discountedPrice) >= Number(price))) {
+      setError('Discounted price must be lower than the regular price.')
+      return
+    }
     setBusy(true)
     setError('')
     const body = new FormData()
     body.set('name', name)
     body.set('description', description)
     body.set('price', price)
+    body.set('discountedPrice', discountedPrice)
     body.set('categoryId', categoryId)
     body.set('subcategoryId', subcategoryId)
     if (image) body.set('image', image)
@@ -147,21 +152,26 @@ function ItemModal({ token, categories, subcategories, item, onClose, onSaved }:
                     <Field.HelperText>{description.length}/500 characters</Field.HelperText>
                   </Field.Root>
 
-                  <div className="menu-item-form-row">
+                  <div className="menu-item-form-row menu-item-price-row">
                     <Field.Root className="menu-item-field" required>
-                      <Field.Label>Price</Field.Label>
+                      <Field.Label>Regular price</Field.Label>
                       <Input required type="number" min="0" step="0.01" value={price} onChange={(event) => setPrice(event.target.value)} placeholder="0.00" />
                     </Field.Root>
-                    <Field.Root className="menu-item-field" required>
-                      <Field.Label>Category</Field.Label>
-                      <NativeSelect.Root>
-                        <NativeSelect.Field aria-required="true" value={categoryId} onChange={(event) => { setCategoryId(event.target.value); setSubcategoryId('') }}>
-                          {categories.map((category) => <option key={category._id} value={category._id}>{category.name}</option>)}
-                        </NativeSelect.Field>
-                        <NativeSelect.Indicator />
-                      </NativeSelect.Root>
+                    <Field.Root className="menu-item-field">
+                      <Field.Label>Discounted price <span className="optional">Optional</span></Field.Label>
+                      <Input type="number" min="0" max={price || undefined} step="0.01" value={discountedPrice} onChange={(event) => setDiscountedPrice(event.target.value)} placeholder="e.g. 100.00" />
+                      <Field.HelperText>Must be less than the regular price.</Field.HelperText>
                     </Field.Root>
                   </div>
+                  <Field.Root className="menu-item-field" required>
+                    <Field.Label>Category</Field.Label>
+                    <NativeSelect.Root>
+                      <NativeSelect.Field aria-required="true" value={categoryId} onChange={(event) => { setCategoryId(event.target.value); setSubcategoryId('') }}>
+                        {categories.map((category) => <option key={category._id} value={category._id}>{category.name}</option>)}
+                      </NativeSelect.Field>
+                      <NativeSelect.Indicator />
+                    </NativeSelect.Root>
+                  </Field.Root>
 
                   {options.length > 0 && (
                     <Field.Root className="menu-item-field">

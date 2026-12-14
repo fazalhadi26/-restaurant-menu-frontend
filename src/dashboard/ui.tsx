@@ -1,5 +1,6 @@
 import { useEffect, type ReactNode } from 'react'
 import { assetUrl } from '../api'
+import { formatPrice, getMenuItemPrice } from './format'
 import type { IconName, MenuItem } from './types'
 
 export function Icon({ name, size = 18 }: { name: IconName; size?: number }) {
@@ -50,6 +51,13 @@ export function MenuThumb({ item, large = false }: { item: MenuItem; large?: boo
   return item.image
     ? <img className={`menu-thumb ${large ? 'large' : ''}`} src={assetUrl(item.image)} alt="" />
     : <div className={`menu-thumb placeholder ${large ? 'large' : ''}`}><span className="placeholder-leaf">✳</span><span>{item.name.slice(0, 1).toUpperCase()}</span></div>
+}
+
+export function ItemPrice({ item, currency, className = '' }: { item: MenuItem; currency: string; className?: string }) {
+  return <span className={`item-price ${className}`}>
+    {item.discountedPrice != null && <del>{formatPrice(item.price, currency)}</del>}
+    <b className={item.discountedPrice != null ? 'discounted' : ''}>{formatPrice(getMenuItemPrice(item), currency)}</b>
+  </span>
 }
 
 export function StatCard({ label, value, detail, icon, tint }: { label: string; value: string | number; detail: string; icon: IconName; tint: string }) {

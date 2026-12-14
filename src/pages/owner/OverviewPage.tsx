@@ -1,7 +1,7 @@
 import { assetUrl } from '../../api'
 import type { Category, DashboardStats, MenuItem, Restaurant, View } from '../../dashboard/types'
 import { EmptyState, Icon, MenuThumb, StatCard } from '../../dashboard/ui'
-import { formatPrice } from '../../dashboard/format'
+import { formatPrice, getMenuItemPrice } from '../../dashboard/format'
 import { CURRENT_YEAR } from '../../dashboard/types'
 
 export function OverviewPage({ restaurant, publicUrl, stats, items, categories, onNavigate }: { restaurant: Restaurant; publicUrl: string; stats: DashboardStats; items: MenuItem[]; categories: Category[]; onNavigate: (view: View) => void }) {
@@ -31,7 +31,7 @@ export function OverviewPage({ restaurant, publicUrl, stats, items, categories, 
       </div>
       <section className="panel recent-panel">
         <div className="section-title"><div><span className="eyebrow">FRESH FROM THE KITCHEN</span><h3>Your menu items</h3></div><button className="text-link" onClick={() => onNavigate('menu')}>See all <Icon name="arrow" size={15} /></button></div>
-        {items.length === 0 ? <EmptyState title="Your menu is waiting" body="Add your first dish and make your digital menu feel like home." action="Add a menu item" onClick={() => onNavigate('menu')} /> : <div className="recent-items">{items.slice(0, 4).map((item) => <div className="recent-item" key={item._id}><MenuThumb item={item} /><span className="recent-copy"><b>{item.name}</b><small>{categories.find((category) => category._id === item.categoryId)?.name || 'Uncategorized'}</small></span><b className="price">{formatPrice(item.price, restaurant.currency)}</b><span className={`availability ${item.isAvailable ? 'available' : 'unavailable'}`}>{item.isAvailable ? 'Available' : 'Sold out'}</span></div>)}</div>}
+        {items.length === 0 ? <EmptyState title="Your menu is waiting" body="Add your first dish and make your digital menu feel like home." action="Add a menu item" onClick={() => onNavigate('menu')} /> : <div className="recent-items">{items.slice(0, 4).map((item) => <div className="recent-item" key={item._id}><MenuThumb item={item} /><span className="recent-copy"><b>{item.name}</b><small>{categories.find((category) => category._id === item.categoryId)?.name || 'Uncategorized'}</small></span><b className="price">{formatPrice(getMenuItemPrice(item), restaurant.currency)}</b><span className={`availability ${item.isAvailable ? 'available' : 'unavailable'}`}>{item.isAvailable ? 'Available' : 'Sold out'}</span></div>)}</div>}
       </section>
       <div className="dashboard-footer"><div className="dashboard-footer-brand">{restaurant.logo && <img className="dashboard-footer-logo" src={assetUrl(restaurant.logo)} alt="" />}<span>Made with care.</span></div><span>© {CURRENT_YEAR} {restaurant.name}</span></div>
     </div>

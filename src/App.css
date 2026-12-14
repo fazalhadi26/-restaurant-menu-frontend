@@ -1291,6 +1291,24 @@ textarea {
   white-space: nowrap;
 }
 
+.item-price {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: baseline;
+  gap: 6px;
+  white-space: nowrap;
+}
+
+.item-price > del {
+  color: #92988f;
+  font-size: 0.9em;
+  font-weight: 400;
+}
+
+.item-price > b.discounted {
+  color: #b34f45;
+}
+
 .menu-card-body > p {
   display: -webkit-box;
   min-height: 29px;
@@ -2310,7 +2328,7 @@ textarea {
   white-space: nowrap;
 }
 
-.public-item-copy > b {
+.public-item-price-display > b {
   flex: 0 0 auto;
   padding: 5px 8px;
   border-radius: 7px;
@@ -2320,6 +2338,16 @@ textarea {
   font-weight: 750;
   line-height: 1.2;
   white-space: nowrap;
+}
+
+.public-item-price-display > b.discounted {
+  color: #a94339;
+  background: #fff0ec;
+}
+
+.public-item-price-display > del {
+  color: #969b92;
+  font-size: 10px;
 }
 
 .quantity-controls {
@@ -3127,9 +3155,13 @@ textarea {
     font-size: 14px;
   }
 
-  .public-item-copy > b {
+  .public-item-price-display > b {
     padding: 4px 6px;
     font-size: 10px;
+  }
+
+  .public-item-price-display > del {
+    font-size: 9px;
   }
 
   .cart-float {
@@ -4571,8 +4603,14 @@ select:focus {
   font-size: 10px;
 }
 
-.public-item-modal-price {
+.public-item-modal-price-display {
   flex: 0 0 auto;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 3px;
+}
+
+.public-item-modal-price-display > b {
   padding: 7px 10px;
   border: 1px solid #dfeade;
   border-radius: 9px;
@@ -4581,6 +4619,17 @@ select:focus {
   font-size: 13px;
   font-weight: 750;
   white-space: nowrap;
+}
+
+.public-item-modal-price-display > b.discounted {
+  color: #a94339;
+  border-color: #f0d7d0;
+  background: #fff2ee;
+}
+
+.public-item-modal-price-display > del {
+  color: #969b92;
+  font-size: 11px;
 }
 
 .public-item-modal-content h2 {
@@ -4770,7 +4819,7 @@ select:focus {
     font-size: 23px;
   }
 
-  .public-item-modal-price {
+  .public-item-modal-price-display > b {
     padding: 6px 8px;
     font-size: 12px;
   }
@@ -5173,6 +5222,10 @@ select:focus {
   display: grid;
   grid-template-columns: 0.8fr 1.2fr;
   gap: 14px;
+}
+
+.menu-item-price-row {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
 }
 
 .menu-item-form-row > * {
