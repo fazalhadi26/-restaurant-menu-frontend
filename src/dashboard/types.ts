@@ -57,6 +57,16 @@ export type MenuItem = {
   categoryId: string
   subcategoryId: string | null
 }
+export type Coupon = {
+  _id: string
+  code: string
+  discountType: 'fixed' | 'percentage'
+  discountAmount: number
+  minOrderValue: number
+  expiryDate: string
+  isActive: boolean
+  createdAt: string
+}
 export type DashboardStats = { categories: number; subcategories: number; items: number; availableItems: number }
 export type View = 'overview' | 'menu' | 'categories' | 'restaurant' | 'qr'
 export type AdminView = 'overview' | 'restaurants' | 'owners'

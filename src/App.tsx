@@ -16,6 +16,7 @@ import { OverviewPage as SuperAdminOverviewPage } from './pages/super-admin/Over
 import './App.css'
 const OWNER_DASHBOARD_VIEWS: readonly View[] = ['overview', 'menu', 'categories', 'restaurant', 'qr']
 const SUPER_ADMIN_DASHBOARD_VIEWS: readonly AdminView[] = ['overview', 'restaurants', 'owners']
+type AppliedCoupon = { couponCode: string; subtotal: number; discount: number; total: number }
 const WEEKDAY_INDEX: Record<Weekday, number> = {
   monday: 0, tuesday: 1, wednesday: 2, thursday: 3, friday: 4, saturday: 5, sunday: 6,
 }
@@ -469,10 +470,15 @@ function PublicMenu({ slug }: { slug: string }) {
   const [note, setNote] = useState('')
   const [checkoutError, setCheckoutError] = useState('')
   const [checkoutBusy, setCheckoutBusy] = useState(false)
+  const [couponCode, setCouponCode] = useState('')
+  const [appliedCoupon, setAppliedCoupon] = useState<AppliedCoupon | null>(null)
+  const [couponError, setCouponError] = useState('')
+  const [couponBusy, setCouponBusy] = useState(false)
   const [whatsappUrl, setWhatsappUrl] = useState('')
   const [cartOpen, setCartOpen] = useState(false)
   const audioContext = useRef<AudioContext | null>(null)
   const addedFeedbackTimer = useRef<number | null>(null)
+  const couponRequestId = useRef(0)
 
   useEffect(() => {
     api<{ restaurant: Restaurant; categories: Category[]; subcategories: Subcategory[]; items: MenuItem[] }>(`/public/${encodeURIComponent(slug)}`)
@@ -502,11 +508,19 @@ function PublicMenu({ slug }: { slug: string }) {
   const visibleItems = useMemo(() => (data?.items || []).filter((item) => activeCategory === 'all' || item.categoryId === activeCategory), [data?.items, activeCategory])
   const cartItems = (data?.items || []).filter((item) => cart[item._id] > 0)
   const totalCount = Object.values(cart).reduce((sum, quantity) => sum + quantity, 0)
-  const total = cartItems.reduce((sum, item) => sum + getMenuItemPrice(item) * cart[item._id], 0)
+  const subtotal = cartItems.reduce((sum, item) => sum + getMenuItemPrice(item) * cart[item._id], 0)
+  const total = Math.max(0, subtotal - (appliedCoupon?.discount || 0))
+  const invalidateCoupon = () => {
+    couponRequestId.current += 1
+    setCouponBusy(false)
+    setAppliedCoupon(null)
+    setCouponError('')
+  }
   const setQuantity = (itemId: string, quantity: number) => {
     const currentQuantity = cart[itemId] || 0
     setCheckoutError('')
     setWhatsappUrl('')
+    invalidateCoupon()
     setCart((current) => {
       const next = { ...current }
       if (quantity <= 0) delete next[itemId]
@@ -576,6 +590,7 @@ function PublicMenu({ slug }: { slug: string }) {
     const nextQuantity = mode === 'set' ? quantity : Math.min(currentQuantity + quantity, 99)
     setCheckoutError('')
     setWhatsappUrl('')
+    invalidateCoupon()
     setCart((current) => ({
       ...current,
       [item._id]: nextQuantity,
@@ -603,6 +618,37 @@ function PublicMenu({ slug }: { slug: string }) {
     { platform: 'tiktok' as const, label: 'TikTok', url: restaurant.socialLinks?.tiktok },
   ].filter((profile) => profile.url)
   const contactPhone = restaurant.whatsappNumber.replace(/[^\d+]/g, '')
+  const applyCoupon = async () => {
+    const code = couponCode.trim()
+    if (!code) {
+      setCouponError('Enter a coupon code.')
+      return
+    }
+    const requestId = ++couponRequestId.current
+    setCouponBusy(true)
+    setCouponError('')
+    try {
+      const result = await api<AppliedCoupon>(`/public/${encodeURIComponent(slug)}/coupon`, {
+        method: 'POST',
+        body: {
+          couponCode: code,
+          items: cartItems.map((item) => ({ itemId: item._id, quantity: cart[item._id] })),
+        },
+      })
+      if (requestId === couponRequestId.current) {
+        setCouponCode(result.couponCode)
+        setAppliedCoupon(result)
+      }
+    } catch (requestError) {
+      if (requestId === couponRequestId.current) setCouponError(requestError instanceof Error ? requestError.message : 'Could not apply this coupon.')
+    } finally {
+      if (requestId === couponRequestId.current) setCouponBusy(false)
+    }
+  }
+  const removeCoupon = () => {
+    invalidateCoupon()
+    setCouponCode('')
+  }
   const placeOrder = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
     setCheckoutError('')
@@ -617,6 +663,7 @@ function PublicMenu({ slug }: { slug: string }) {
           customerName,
           customerPhone,
           note,
+          couponCode: appliedCoupon?.couponCode || '',
           items: cartItems.map((item) => ({ itemId: item._id, quantity: cart[item._id] })),
         },
       })
@@ -732,7 +779,21 @@ function PublicMenu({ slug }: { slug: string }) {
                 ))}
               </div>
               <form className="cart-checkout-form" onSubmit={(event) => void placeOrder(event)}>
-                <div className="cart-total"><span>{copy.total}</span><b>{formatPrice(total, restaurant.currency)}</b></div>
+                <div className="coupon-entry">
+                  <label className="note-field coupon-code-field">{copy.couponCode}
+                    <div className="coupon-code-row">
+                      <input value={couponCode} maxLength={32} onChange={(event) => { setCouponCode(event.target.value.toUpperCase()); invalidateCoupon() }} onKeyDown={(event) => { if (event.key === 'Enter') { event.preventDefault(); void applyCoupon() } }} placeholder={copy.couponPlaceholder} />
+                      <button type="button" className="button button-outline coupon-apply-button" disabled={couponBusy || !couponCode.trim()} onClick={() => void applyCoupon()}>{couponBusy ? copy.applyingCoupon : copy.applyCoupon}</button>
+                    </div>
+                  </label>
+                  {couponError && <div className="form-error" role="alert">{couponError}</div>}
+                  {appliedCoupon && <div className="coupon-applied" role="status"><span>{copy.couponApplied}: <b>{appliedCoupon.couponCode}</b></span><button type="button" aria-label={copy.removeCoupon} title={copy.removeCoupon} onClick={removeCoupon}><Icon name="close" size={15} /></button></div>}
+                </div>
+                {appliedCoupon ? <div className="coupon-order-summary">
+                  <div><span>{copy.subtotal}</span><b>{formatPrice(subtotal, restaurant.currency)}</b></div>
+                  <div className="coupon-saving"><span>{copy.couponDiscount} ({appliedCoupon.couponCode})</span><b>−{formatPrice(appliedCoupon.discount, restaurant.currency)}</b></div>
+                  <div className="cart-total"><span>{copy.total}</span><b>{formatPrice(total, restaurant.currency)}</b></div>
+                </div> : <div className="cart-total"><span>{copy.total}</span><b>{formatPrice(total, restaurant.currency)}</b></div>}
                 <label className="note-field">{copy.name}<input required autoComplete="name" maxLength={80} value={customerName} onChange={(event) => { setCustomerName(event.target.value); setCheckoutError(''); setWhatsappUrl('') }} placeholder={copy.namePlaceholder} /></label>
                 <label className="note-field">{copy.phone}<input required type="tel" autoComplete="tel" maxLength={24} value={customerPhone} onChange={(event) => { setCustomerPhone(event.target.value); setCheckoutError(''); setWhatsappUrl('') }} placeholder="+974 5555 5555" /></label>
                 <label className="note-field">{copy.kitchenNote} <span className="optional">{copy.optional}</span><textarea rows={2} maxLength={300} value={note} onChange={(event) => { setNote(event.target.value); setCheckoutError(''); setWhatsappUrl('') }} placeholder={copy.notePlaceholder} /></label>

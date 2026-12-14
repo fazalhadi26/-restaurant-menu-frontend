@@ -49,6 +49,14 @@ const englishCopy = {
   decrease: 'Decrease quantity',
   increase: 'Increase quantity',
   closeOrder: 'Close order',
+  subtotal: 'Subtotal',
+  couponCode: 'Coupon code',
+  couponPlaceholder: 'Enter coupon code',
+  applyCoupon: 'Apply',
+  applyingCoupon: 'Checking…',
+  couponApplied: 'Coupon applied',
+  couponDiscount: 'Coupon discount',
+  removeCoupon: 'Remove coupon',
 } as const
 
 type PublicMenuCopy = { [Key in keyof typeof englishCopy]: string }
@@ -344,6 +352,25 @@ const translations: Partial<Record<MenuLanguage, Partial<PublicMenuCopy>>> = {
   },
 }
 
+const couponTranslations: Partial<Record<MenuLanguage, Partial<PublicMenuCopy>>> = {
+  ar: { subtotal: 'المجموع الفرعي', couponCode: 'رمز الخصم', couponPlaceholder: 'أدخل رمز الخصم', applyCoupon: 'تطبيق', applyingCoupon: 'جارٍ التحقق…', couponApplied: 'تم تطبيق الرمز', couponDiscount: 'خصم الرمز', removeCoupon: 'إزالة الرمز' },
+  ur: { subtotal: 'ذیلی کل', couponCode: 'کوپن کوڈ', couponPlaceholder: 'کوپن کوڈ درج کریں', applyCoupon: 'لاگو کریں', applyingCoupon: 'چیک ہو رہا ہے…', couponApplied: 'کوپن لاگو ہو گیا', couponDiscount: 'کوپن کی رعایت', removeCoupon: 'کوپن ہٹائیں' },
+  'zh-CN': { subtotal: '小计', couponCode: '优惠码', couponPlaceholder: '输入优惠码', applyCoupon: '使用', applyingCoupon: '正在验证…', couponApplied: '优惠码已使用', couponDiscount: '优惠金额', removeCoupon: '移除优惠码' },
+  hi: { subtotal: 'उप-योग', couponCode: 'कूपन कोड', couponPlaceholder: 'कूपन कोड दर्ज करें', applyCoupon: 'लागू करें', applyingCoupon: 'जाँच हो रही है…', couponApplied: 'कूपन लागू हुआ', couponDiscount: 'कूपन छूट', removeCoupon: 'कूपन हटाएँ' },
+  ml: { subtotal: 'ഉപത്തുക', couponCode: 'കൂപ്പൺ കോഡ്', couponPlaceholder: 'കൂപ്പൺ കോഡ് നൽകുക', applyCoupon: 'പ്രയോഗിക്കുക', applyingCoupon: 'പരിശോധിക്കുന്നു…', couponApplied: 'കൂപ്പൺ പ്രയോഗിച്ചു', couponDiscount: 'കൂപ്പൺ ഇളവ്', removeCoupon: 'കൂപ്പൺ നീക്കുക' },
+  ta: { subtotal: 'கூட்டுத்தொகை', couponCode: 'கூப்பன் குறியீடு', couponPlaceholder: 'கூப்பன் குறியீட்டை உள்ளிடவும்', applyCoupon: 'பயன்படுத்து', applyingCoupon: 'சரிபார்க்கிறது…', couponApplied: 'கூப்பன் பயன்படுத்தப்பட்டது', couponDiscount: 'கூப்பன் தள்ளுபடி', removeCoupon: 'கூப்பனை அகற்று' },
+  bn: { subtotal: 'উপমোট', couponCode: 'কুপন কোড', couponPlaceholder: 'কুপন কোড লিখুন', applyCoupon: 'প্রয়োগ করুন', applyingCoupon: 'যাচাই হচ্ছে…', couponApplied: 'কুপন প্রয়োগ হয়েছে', couponDiscount: 'কুপন ছাড়', removeCoupon: 'কুপন সরান' },
+  ne: { subtotal: 'उपयोग', couponCode: 'कुपन कोड', couponPlaceholder: 'कुपन कोड लेख्नुहोस्', applyCoupon: 'लागू गर्नुहोस्', applyingCoupon: 'जाँच हुँदैछ…', couponApplied: 'कुपन लागू भयो', couponDiscount: 'कुपन छुट', removeCoupon: 'कुपन हटाउनुहोस्' },
+  fil: { subtotal: 'Subtotal', couponCode: 'Coupon code', couponPlaceholder: 'Ilagay ang coupon code', applyCoupon: 'Gamitin', applyingCoupon: 'Sinusuri…', couponApplied: 'Nailapat ang coupon', couponDiscount: 'Diskuwento sa coupon', removeCoupon: 'Alisin ang coupon' },
+  fr: { subtotal: 'Sous-total', couponCode: 'Code promo', couponPlaceholder: 'Saisir le code promo', applyCoupon: 'Appliquer', applyingCoupon: 'Vérification…', couponApplied: 'Code promo appliqué', couponDiscount: 'Réduction du code', removeCoupon: 'Supprimer le code' },
+  es: { subtotal: 'Subtotal', couponCode: 'Código de descuento', couponPlaceholder: 'Introduce el código', applyCoupon: 'Aplicar', applyingCoupon: 'Comprobando…', couponApplied: 'Código aplicado', couponDiscount: 'Descuento del código', removeCoupon: 'Quitar código' },
+  tr: { subtotal: 'Ara toplam', couponCode: 'Kupon kodu', couponPlaceholder: 'Kupon kodunu girin', applyCoupon: 'Uygula', applyingCoupon: 'Kontrol ediliyor…', couponApplied: 'Kupon uygulandı', couponDiscount: 'Kupon indirimi', removeCoupon: 'Kuponu kaldır' },
+  fa: { subtotal: 'جمع جزء', couponCode: 'کد تخفیف', couponPlaceholder: 'کد تخفیف را وارد کنید', applyCoupon: 'اعمال', applyingCoupon: 'در حال بررسی…', couponApplied: 'کد تخفیف اعمال شد', couponDiscount: 'تخفیف کد', removeCoupon: 'حذف کد تخفیف' },
+  de: { subtotal: 'Zwischensumme', couponCode: 'Gutscheincode', couponPlaceholder: 'Gutscheincode eingeben', applyCoupon: 'Einlösen', applyingCoupon: 'Wird geprüft…', couponApplied: 'Gutschein eingelöst', couponDiscount: 'Gutscheinrabatt', removeCoupon: 'Gutschein entfernen' },
+  id: { subtotal: 'Subtotal', couponCode: 'Kode kupon', couponPlaceholder: 'Masukkan kode kupon', applyCoupon: 'Gunakan', applyingCoupon: 'Memeriksa…', couponApplied: 'Kupon diterapkan', couponDiscount: 'Diskon kupon', removeCoupon: 'Hapus kupon' },
+  ru: { subtotal: 'Промежуточный итог', couponCode: 'Промокод', couponPlaceholder: 'Введите промокод', applyCoupon: 'Применить', applyingCoupon: 'Проверяем…', couponApplied: 'Промокод применён', couponDiscount: 'Скидка по промокоду', removeCoupon: 'Удалить промокод' },
+}
+
 export function getPublicMenuCopy(language: MenuLanguage): PublicMenuCopy {
-  return { ...englishCopy, ...translations[language] }
+  return { ...englishCopy, ...translations[language], ...couponTranslations[language] }
 }

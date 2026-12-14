@@ -3,6 +3,7 @@ import { api, assetUrl } from '../../api'
 import type { OpeningHour, Restaurant, SocialLinks, Weekday } from '../../dashboard/types'
 import { MENU_LANGUAGES, WEEK_DAYS } from '../../dashboard/types'
 import { Icon } from '../../dashboard/ui'
+import { CouponsSection } from './CouponsSection'
 
 export function RestaurantPage({ token, restaurant, publicUrl, onSave, flash }: { token: string; restaurant: Restaurant; publicUrl: string; onSave: () => Promise<void>; flash: (message: string) => void }) {
   const [form, setForm] = useState({
@@ -176,5 +177,6 @@ export function RestaurantPage({ token, restaurant, publicUrl, onSave, flash }: 
       </aside>
       <div className="settings-save">{error && <div className="form-error">{error}</div>}<button className="button button-dark" disabled={busy}>{busy ? 'Saving…' : 'Save changes'} <Icon name="check" size={16} /></button></div>
     </form>
+    <CouponsSection token={token} restaurant={restaurant} flash={flash} />
   </div>
 }
