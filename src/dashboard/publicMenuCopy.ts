@@ -57,6 +57,12 @@ const englishCopy = {
   couponApplied: 'Coupon applied',
   couponDiscount: 'Coupon discount',
   removeCoupon: 'Remove coupon',
+  orderMethod: 'Order method',
+  dineIn: 'Dine-In',
+  takeaway: 'Takeaway',
+  delivery: 'Delivery',
+  deliveryAddress: 'Delivery address',
+  deliveryCharge: 'Delivery charge',
 } as const
 
 type PublicMenuCopy = { [Key in keyof typeof englishCopy]: string }
@@ -371,6 +377,25 @@ const couponTranslations: Partial<Record<MenuLanguage, Partial<PublicMenuCopy>>>
   ru: { subtotal: 'Промежуточный итог', couponCode: 'Промокод', couponPlaceholder: 'Введите промокод', applyCoupon: 'Применить', applyingCoupon: 'Проверяем…', couponApplied: 'Промокод применён', couponDiscount: 'Скидка по промокоду', removeCoupon: 'Удалить промокод' },
 }
 
+const orderTranslations: Partial<Record<MenuLanguage, Partial<PublicMenuCopy>>> = {
+  ar: { orderMethod: 'طريقة الطلب', dineIn: 'تناول الطعام هنا', takeaway: 'سفري', delivery: 'توصيل', deliveryAddress: 'عنوان التوصيل', deliveryCharge: 'رسوم التوصيل' },
+  ur: { orderMethod: 'آرڈر کا طریقہ', dineIn: 'ریسٹورنٹ میں', takeaway: 'ٹیک اوے', delivery: 'ڈیلیوری', deliveryAddress: 'ڈیلیوری کا پتہ', deliveryCharge: 'ڈیلیوری فیس' },
+  'zh-CN': { orderMethod: '订单方式', dineIn: '堂食', takeaway: '外带', delivery: '配送', deliveryAddress: '配送地址', deliveryCharge: '配送费' },
+  hi: { orderMethod: 'ऑर्डर का तरीका', dineIn: 'रेस्टोरेंट में', takeaway: 'पार्सल', delivery: 'डिलीवरी', deliveryAddress: 'डिलीवरी का पता', deliveryCharge: 'डिलीवरी शुल्क' },
+  ml: { orderMethod: 'ഓർഡർ രീതി', dineIn: 'റസ്റ്റോറന്റിൽ', takeaway: 'പാർസൽ', delivery: 'ഡെലിവറി', deliveryAddress: 'ഡെലിവറി വിലാസം', deliveryCharge: 'ഡെലിവറി നിരക്ക്' },
+  ta: { orderMethod: 'ஆர்டர் முறை', dineIn: 'உணவகத்தில்', takeaway: 'எடுத்துச் செல்ல', delivery: 'விநியோகம்', deliveryAddress: 'விநியோக முகவரி', deliveryCharge: 'விநியோகக் கட்டணம்' },
+  bn: { orderMethod: 'অর্ডারের ধরন', dineIn: 'রেস্টুরেন্টে খাবার', takeaway: 'পার্সেল', delivery: 'ডেলিভারি', deliveryAddress: 'ডেলিভারির ঠিকানা', deliveryCharge: 'ডেলিভারি চার্জ' },
+  ne: { orderMethod: 'अर्डर गर्ने तरिका', dineIn: 'रेस्टुरेन्टमा', takeaway: 'पार्सल', delivery: 'डेलिभरी', deliveryAddress: 'डेलिभरी ठेगाना', deliveryCharge: 'डेलिभरी शुल्क' },
+  fil: { orderMethod: 'Paraan ng order', dineIn: 'Dine-in', takeaway: 'Takeout', delivery: 'Delivery', deliveryAddress: 'Address ng delivery', deliveryCharge: 'Bayad sa delivery' },
+  fr: { orderMethod: 'Mode de commande', dineIn: 'Sur place', takeaway: 'À emporter', delivery: 'Livraison', deliveryAddress: 'Adresse de livraison', deliveryCharge: 'Frais de livraison' },
+  es: { orderMethod: 'Tipo de pedido', dineIn: 'Comer aquí', takeaway: 'Para llevar', delivery: 'Entrega', deliveryAddress: 'Dirección de entrega', deliveryCharge: 'Coste de entrega' },
+  tr: { orderMethod: 'Sipariş yöntemi', dineIn: 'Restoranda', takeaway: 'Gel-al', delivery: 'Teslimat', deliveryAddress: 'Teslimat adresi', deliveryCharge: 'Teslimat ücreti' },
+  fa: { orderMethod: 'روش سفارش', dineIn: 'صرف غذا در رستوران', takeaway: 'بیرون‌بر', delivery: 'ارسال', deliveryAddress: 'نشانی ارسال', deliveryCharge: 'هزینه ارسال' },
+  de: { orderMethod: 'Bestellart', dineIn: 'Vor Ort', takeaway: 'Zum Mitnehmen', delivery: 'Lieferung', deliveryAddress: 'Lieferadresse', deliveryCharge: 'Liefergebühr' },
+  id: { orderMethod: 'Metode pesanan', dineIn: 'Makan di tempat', takeaway: 'Dibawa pulang', delivery: 'Pengantaran', deliveryAddress: 'Alamat pengantaran', deliveryCharge: 'Biaya pengantaran' },
+  ru: { orderMethod: 'Способ заказа', dineIn: 'В ресторане', takeaway: 'С собой', delivery: 'Доставка', deliveryAddress: 'Адрес доставки', deliveryCharge: 'Стоимость доставки' },
+}
+
 export function getPublicMenuCopy(language: MenuLanguage): PublicMenuCopy {
-  return { ...englishCopy, ...translations[language], ...couponTranslations[language] }
+  return { ...englishCopy, ...translations[language], ...couponTranslations[language], ...orderTranslations[language] }
 }

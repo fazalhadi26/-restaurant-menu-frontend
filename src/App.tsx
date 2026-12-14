@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from 'react'
 import { api, assetUrl } from './api'
 import { CURRENT_YEAR, MENU_LANGUAGES } from './dashboard/types'
-import type { AdminStats, AdminView, ApiRestaurantResponse, Category, CategoriesResponse, DashboardStats, IconName, ItemsResponse, ManagedRestaurant, MenuItem, MenuLanguage, Restaurant, Subcategory, User, View, Weekday } from './dashboard/types'
+import type { AdminStats, AdminView, ApiRestaurantResponse, Category, CategoriesResponse, DashboardStats, IconName, ItemsResponse, ManagedRestaurant, MenuItem, MenuLanguage, OrderMethod, Restaurant, Subcategory, User, View, Weekday } from './dashboard/types'
 import { getPublicMenuCopy } from './dashboard/publicMenuCopy'
 import { Icon, ItemPrice, MenuThumb, Modal } from './dashboard/ui'
 import { formatPrice, getMenuItemPrice } from './dashboard/format'
@@ -468,6 +468,8 @@ function PublicMenu({ slug }: { slug: string }) {
   const [customerName, setCustomerName] = useState('')
   const [customerPhone, setCustomerPhone] = useState('')
   const [note, setNote] = useState('')
+  const [deliveryAddress, setDeliveryAddress] = useState('')
+  const [selectedOrderMethod, setSelectedOrderMethod] = useState<OrderMethod>('dineIn')
   const [checkoutError, setCheckoutError] = useState('')
   const [checkoutBusy, setCheckoutBusy] = useState(false)
   const [couponCode, setCouponCode] = useState('')
@@ -509,7 +511,6 @@ function PublicMenu({ slug }: { slug: string }) {
   const cartItems = (data?.items || []).filter((item) => cart[item._id] > 0)
   const totalCount = Object.values(cart).reduce((sum, quantity) => sum + quantity, 0)
   const subtotal = cartItems.reduce((sum, item) => sum + getMenuItemPrice(item) * cart[item._id], 0)
-  const total = Math.max(0, subtotal - (appliedCoupon?.discount || 0))
   const invalidateCoupon = () => {
     couponRequestId.current += 1
     setCouponBusy(false)
@@ -612,6 +613,17 @@ function PublicMenu({ slug }: { slug: string }) {
   if (error) return <div className="public-error"><span className="brand-mark"><Icon name="leaf" /></span><h1>{copy.notFound}</h1><p>{error}</p></div>
   if (!data) return <div className="public-loading" lang={language} dir={isRtl ? 'rtl' : 'ltr'}><span className="spinner" /> {copy.loading}</div>
   const { restaurant, categories } = data
+  const orderSettings = restaurant.orderSettings ?? { dineIn: true, takeaway: false, delivery: false, deliveryCharge: 0 }
+  const enabledOrderMethods = [
+    { value: 'dineIn' as const, label: copy.dineIn, enabled: orderSettings.dineIn },
+    { value: 'takeaway' as const, label: copy.takeaway, enabled: orderSettings.takeaway },
+    { value: 'delivery' as const, label: copy.delivery, enabled: orderSettings.delivery },
+  ].filter((method) => method.enabled)
+  const activeOrderMethod = enabledOrderMethods.some(({ value }) => value === selectedOrderMethod)
+    ? selectedOrderMethod
+    : enabledOrderMethods[0]?.value || 'dineIn'
+  const deliveryFee = activeOrderMethod === 'delivery' ? Number(orderSettings.deliveryCharge) || 0 : 0
+  const total = Math.max(0, subtotal - (appliedCoupon?.discount || 0)) + deliveryFee
   const socialProfiles = [
     { platform: 'instagram' as const, label: 'Instagram', url: restaurant.socialLinks?.instagram },
     { platform: 'facebook' as const, label: 'Facebook', url: restaurant.socialLinks?.facebook },
@@ -663,6 +675,8 @@ function PublicMenu({ slug }: { slug: string }) {
           customerName,
           customerPhone,
           note,
+          orderMethod: activeOrderMethod,
+          deliveryAddress,
           couponCode: appliedCoupon?.couponCode || '',
           items: cartItems.map((item) => ({ itemId: item._id, quantity: cart[item._id] })),
         },
@@ -779,6 +793,15 @@ function PublicMenu({ slug }: { slug: string }) {
                 ))}
               </div>
               <form className="cart-checkout-form" onSubmit={(event) => void placeOrder(event)}>
+                <div className="order-method-field">
+                  <span>{copy.orderMethod}</span>
+                  <div className="order-method-options" role="group" aria-label={copy.orderMethod}>
+                    {enabledOrderMethods.map(({ value, label }) => <button type="button" key={value} className={activeOrderMethod === value ? 'active' : ''} aria-pressed={activeOrderMethod === value} onClick={() => { setSelectedOrderMethod(value); setCheckoutError(''); setWhatsappUrl('') }}>{label}</button>)}
+                  </div>
+                </div>
+                {activeOrderMethod === 'delivery' && <label className="note-field delivery-address-field">{copy.deliveryAddress}
+                  <input required minLength={3} autoComplete="street-address" maxLength={300} value={deliveryAddress} onChange={(event) => { setDeliveryAddress(event.target.value); setCheckoutError(''); setWhatsappUrl('') }} placeholder={copy.deliveryAddress} />
+                </label>}
                 {restaurant.hasActiveCoupons && <div className="coupon-entry">
                   <label className="note-field coupon-code-field">{copy.couponCode}
                     <div className="coupon-code-row">
@@ -789,9 +812,10 @@ function PublicMenu({ slug }: { slug: string }) {
                   {couponError && <div className="form-error" role="alert">{couponError}</div>}
                   {appliedCoupon && <div className="coupon-applied" role="status"><span>{copy.couponApplied}: <b>{appliedCoupon.couponCode}</b></span><button type="button" aria-label={copy.removeCoupon} title={copy.removeCoupon} onClick={removeCoupon}><Icon name="close" size={15} /></button></div>}
                 </div>}
-                {appliedCoupon ? <div className="coupon-order-summary">
+                {appliedCoupon || activeOrderMethod === 'delivery' ? <div className="order-price-summary">
                   <div><span>{copy.subtotal}</span><b>{formatPrice(subtotal, restaurant.currency)}</b></div>
-                  <div className="coupon-saving"><span>{copy.couponDiscount} ({appliedCoupon.couponCode})</span><b>−{formatPrice(appliedCoupon.discount, restaurant.currency)}</b></div>
+                  {appliedCoupon && <div className="coupon-saving"><span>{copy.couponDiscount} ({appliedCoupon.couponCode})</span><b>−{formatPrice(appliedCoupon.discount, restaurant.currency)}</b></div>}
+                  {activeOrderMethod === 'delivery' && <div><span>{copy.deliveryCharge}</span><b>{formatPrice(deliveryFee, restaurant.currency)}</b></div>}
                   <div className="cart-total"><span>{copy.total}</span><b>{formatPrice(total, restaurant.currency)}</b></div>
                 </div> : <div className="cart-total"><span>{copy.total}</span><b>{formatPrice(total, restaurant.currency)}</b></div>}
                 <label className="note-field">{copy.name}<input required autoComplete="name" maxLength={80} value={customerName} onChange={(event) => { setCustomerName(event.target.value); setCheckoutError(''); setWhatsappUrl('') }} placeholder={copy.namePlaceholder} /></label>

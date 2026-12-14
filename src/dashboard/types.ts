@@ -22,6 +22,13 @@ export const MENU_LANGUAGES = [
   { code: 'ru', name: 'Русский' },
 ] as const
 export type MenuLanguage = typeof MENU_LANGUAGES[number]['code']
+export type OrderMethod = 'dineIn' | 'takeaway' | 'delivery'
+export type RestaurantOrderSettings = {
+  dineIn: boolean
+  takeaway: boolean
+  delivery: boolean
+  deliveryCharge: number
+}
 export type Restaurant = {
   _id: string
   name: string
@@ -36,6 +43,7 @@ export type Restaurant = {
   announcement?: string
   hasActiveCoupons?: boolean
   currency: string
+  orderSettings?: RestaurantOrderSettings
   status?: 'active' | 'paused'
   menuSettings: { showUnavailable: boolean; supportedLanguages?: MenuLanguage[] }
 }

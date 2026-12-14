@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { api, assetUrl } from '../../api'
-import type { OpeningHour, Restaurant, SocialLinks, Weekday } from '../../dashboard/types'
+import type { OpeningHour, OrderMethod, Restaurant, SocialLinks, Weekday } from '../../dashboard/types'
 import { MENU_LANGUAGES, WEEK_DAYS } from '../../dashboard/types'
 import { Icon } from '../../dashboard/ui'
 import { CouponsSection } from './CouponsSection'
@@ -13,6 +13,12 @@ export function RestaurantPage({ token, restaurant, publicUrl, onSave, flash }: 
     address: restaurant.address,
     whatsappNumber: restaurant.whatsappNumber,
     currency: restaurant.currency,
+    orderSettings: {
+      dineIn: restaurant.orderSettings?.dineIn ?? true,
+      takeaway: restaurant.orderSettings?.takeaway ?? false,
+      delivery: restaurant.orderSettings?.delivery ?? false,
+      deliveryCharge: String(restaurant.orderSettings?.deliveryCharge ?? 0),
+    },
     showUnavailable: restaurant.menuSettings?.showUnavailable || false,
     supportedLanguages: restaurant.menuSettings?.supportedLanguages || ['en'],
     announcement: restaurant.announcement || '',
@@ -45,6 +51,15 @@ export function RestaurantPage({ token, restaurant, publicUrl, onSave, flash }: 
   }
   const updateSocialLink = (platform: keyof SocialLinks) => (event: React.ChangeEvent<HTMLInputElement>) => {
     setForm((current) => ({ ...current, socialLinks: { ...current.socialLinks, [platform]: event.target.value } }))
+  }
+  const updateOrderMethod = (method: OrderMethod, enabled: boolean) => {
+    const orderSettings = { ...form.orderSettings, [method]: enabled }
+    if (!orderSettings.dineIn && !orderSettings.takeaway && !orderSettings.delivery) {
+      setError('Enable at least one order method.')
+      return
+    }
+    setError('')
+    setForm((current) => ({ ...current, orderSettings }))
   }
   const updateOpeningHour = (day: Weekday, update: Partial<OpeningHour>) => {
     setOpeningHours((current) => current.map((hours) => hours.day === day ? { ...hours, ...update } : hours))
@@ -125,6 +140,21 @@ export function RestaurantPage({ token, restaurant, publicUrl, onSave, flash }: 
       <div className="settings-main">
         <section className="panel settings-card"><div className="settings-title"><span className="settings-icon"><Icon name="store" /></span><div><h3>The essentials</h3><p>Your name, your place, your way.</p></div></div>
           <div className="settings-fields"><label>Restaurant name<input required maxLength={100} value={form.name} onChange={update('name')} /></label><label>About your restaurant<textarea rows={3} maxLength={600} value={form.about} onChange={update('about')} placeholder="Tell guests what makes your restaurant special." /></label><label>Address / location<textarea rows={2} maxLength={300} value={form.address} onChange={update('address')} placeholder="Street, neighborhood, city" /></label><div className="form-row"><label>WhatsApp / contact number<input value={form.whatsappNumber} onChange={update('whatsappNumber')} placeholder="+974 5555 5555" /></label><label>Currency<select value={form.currency} onChange={update('currency')}><option>QAR</option><option>USD</option><option>EUR</option><option>GBP</option><option>AED</option><option>SAR</option><option>KWD</option></select></label></div></div>
+        </section>
+        <section className="panel settings-card">
+          <div className="settings-title"><span className="settings-icon"><Icon name="bag" /></span><div><h3>Order methods</h3><p>Choose how customers can place an order from your public menu.</p></div></div>
+          <div className="order-method-settings">
+            {([
+              ['dineIn', 'Dine-In'],
+              ['takeaway', 'Takeaway'],
+              ['delivery', 'Delivery'],
+            ] as const).map(([method, label]) => <label key={method}>
+              <input type="checkbox" checked={form.orderSettings[method]} onChange={(event) => updateOrderMethod(method, event.target.checked)} />
+              <span>{label}</span>
+            </label>)}
+          </div>
+          {form.orderSettings.delivery && <label>Delivery charge<input required type="number" min="0" step="0.01" value={form.orderSettings.deliveryCharge} onChange={(event) => setForm((current) => ({ ...current, orderSettings: { ...current.orderSettings, deliveryCharge: event.target.value } }))} /></label>}
+          <p className="field-note">Dine-In is enabled by default for existing restaurants. Customers will only see the methods you enable.</p>
         </section>
         <section className="panel settings-card">
           <div className="settings-title"><span className="settings-icon"><Icon name="external" /></span><div><h3>Public menu languages</h3><p>English is always the default. Choose which languages guests can switch to.</p></div></div>
