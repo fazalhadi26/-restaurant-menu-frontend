@@ -1533,6 +1533,28 @@ textarea {
   gap: 14px;
 }
 
+.language-options {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 20px;
+}
+
+.language-options label {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  color: #536354;
+  font-size: 11px;
+}
+
+.language-options input {
+  accent-color: #647d62;
+}
+
+.language-options small {
+  color: #9a9d92;
+}
+
 .field-note {
   margin: -14px 0 0;
   color: #9a9d91;
@@ -1986,6 +2008,55 @@ textarea {
   font-family: var(--serif);
   font-size: 12px;
   font-style: italic;
+}
+
+.public-header-actions {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+
+.public-language-select select {
+  max-width: 100px;
+  padding: 8px 9px;
+  border: 1px solid #e7e9e1;
+  border-radius: 5px;
+  color: #4f604f;
+  background: #fff;
+  font-size: 10px;
+}
+
+.public-announcement {
+  overflow: hidden;
+  padding: 10px 0;
+  color: #fff;
+  background: #647d62;
+}
+
+.public-announcement-track {
+  display: flex;
+  width: max-content;
+  min-width: 0;
+  animation: announcement-scroll 24s linear infinite;
+  direction: ltr;
+}
+
+.public-announcement-track span {
+  box-sizing: border-box;
+  flex: 0 0 max-content;
+  min-width: 100vw;
+  padding: 0 28px;
+  font-size: 12px;
+  text-align: center;
+  white-space: nowrap;
+}
+
+.public-announcement:hover .public-announcement-track {
+  animation-play-state: paused;
+}
+
+@keyframes announcement-scroll {
+  to { transform: translateX(-50%); }
 }
 
 .public-cart-button {
@@ -2939,15 +3010,32 @@ textarea {
 
   .public-header {
     height: 57px;
+    gap: 6px;
     padding: 0 14px;
+  }
+
+  .public-brand > .public-brand-name {
+    max-width: clamp(56px, 22vw, 100px);
   }
 
   .public-header-note {
     display: none;
   }
 
+  .public-header-actions {
+    gap: 4px;
+  }
+
+  .public-language-select select {
+    max-width: 72px;
+    padding: 7px 5px;
+    font-size: 9px;
+  }
+
   .public-cart-button {
-    padding: 7px;
+    gap: 4px;
+    padding: 7px 5px;
+    font-size: 9px;
   }
 
   .public-hero {
@@ -3689,6 +3777,22 @@ select:focus {
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
+  }
+
+  .public-announcement-track {
+    width: 100%;
+    justify-content: center;
+    animation: none !important;
+    transform: none !important;
+  }
+
+  .public-announcement-track span {
+    min-width: 0;
+    white-space: normal;
+  }
+
+  .public-announcement-track span[aria-hidden="true"] {
+    display: none;
   }
 }
 

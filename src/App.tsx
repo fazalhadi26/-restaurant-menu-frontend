@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from 'react'
 import { api, assetUrl } from './api'
-import { CURRENT_YEAR, WEEK_DAYS } from './dashboard/types'
-import type { AdminStats, AdminView, ApiRestaurantResponse, Category, CategoriesResponse, DashboardStats, IconName, ItemsResponse, ManagedRestaurant, MenuItem, Restaurant, Subcategory, User, View } from './dashboard/types'
+import { CURRENT_YEAR, MENU_LANGUAGES } from './dashboard/types'
+import type { AdminStats, AdminView, ApiRestaurantResponse, Category, CategoriesResponse, DashboardStats, IconName, ItemsResponse, ManagedRestaurant, MenuItem, MenuLanguage, Restaurant, Subcategory, User, View, Weekday } from './dashboard/types'
+import { getPublicMenuCopy } from './dashboard/publicMenuCopy'
 import { Icon, MenuThumb, Modal } from './dashboard/ui'
 import { formatPrice } from './dashboard/format'
 import { CategoriesPage } from './pages/owner/CategoriesPage'
@@ -15,7 +16,14 @@ import { OverviewPage as SuperAdminOverviewPage } from './pages/super-admin/Over
 import './App.css'
 const OWNER_DASHBOARD_VIEWS: readonly View[] = ['overview', 'menu', 'categories', 'restaurant', 'qr']
 const SUPER_ADMIN_DASHBOARD_VIEWS: readonly AdminView[] = ['overview', 'restaurants', 'owners']
+const WEEKDAY_INDEX: Record<Weekday, number> = {
+  monday: 0, tuesday: 1, wednesday: 2, thursday: 3, friday: 4, saturday: 5, sunday: 6,
+}
 
+function formatWeekday(day: Weekday, language: MenuLanguage) {
+  const date = new Date(Date.UTC(2024, 0, 1 + WEEKDAY_INDEX[day]))
+  return new Intl.DateTimeFormat(language, { weekday: 'long', timeZone: 'UTC' }).format(date)
+}
 function useDashboardRoute<T extends string>(basePath: string, views: readonly T[], defaultView: T, enabled = true): [T, (view: T) => void] {
   const readView = useCallback(() => {
     const prefix = `${basePath}/`
@@ -59,7 +67,8 @@ function App() {
   }, [])
 
   if (window.location.pathname.startsWith('/menu/')) {
-    return <PublicMenu slug={decodeURIComponent(window.location.pathname.split('/')[2] || '')} />
+    const slug = decodeURIComponent(window.location.pathname.split('/')[2] || '')
+    return <PublicMenu key={slug} slug={slug} />
   }
   if (!token) {
     return <AuthScreen onAuthenticated={(newToken, newUser) => {
@@ -446,6 +455,7 @@ function AdminRestaurantModal({ token, restaurant, intent = 'restaurant', onClos
 function PublicMenu({ slug }: { slug: string }) {
   const [data, setData] = useState<{ restaurant: Restaurant; categories: Category[]; subcategories: Subcategory[]; items: MenuItem[] } | null>(null)
   const [error, setError] = useState('')
+  const [selectedLanguage, setSelectedLanguage] = useState<MenuLanguage>('en')
   const [activeCategory, setActiveCategory] = useState('all')
   const [heroSlideIndex, setHeroSlideIndex] = useState(0)
   const [cart, setCart] = useState<Record<string, number>>({})
@@ -471,10 +481,10 @@ function PublicMenu({ slug }: { slug: string }) {
   }, [slug])
 
   const heroImages = data?.restaurant.heroImages || []
-
-  useEffect(() => {
-    setHeroSlideIndex(0)
-  }, [slug])
+  const supportedLanguages = data?.restaurant.menuSettings?.supportedLanguages || ['en']
+  const language = supportedLanguages.includes(selectedLanguage) ? selectedLanguage : 'en'
+  const copy = getPublicMenuCopy(language)
+  const isRtl = language === 'ar' || language === 'ur' || language === 'fa'
 
   useEffect(() => {
     if (heroImages.length < 2 || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
@@ -573,8 +583,8 @@ function PublicMenu({ slug }: { slug: string }) {
     setCartAnimationKey((current) => current + 1)
     setAddedItemId(item._id)
     setAddedMessage(mode === 'set' && currentQuantity > 0
-      ? `${item.name} quantity updated to ${quantity}`
-      : `${quantity} ${quantity === 1 ? 'portion' : 'portions'} of ${item.name} added to your order`)
+      ? `${item.name} ${copy.quantityUpdated} ${quantity}`
+      : `${quantity} ${quantity === 1 ? copy.addPortion : copy.addPortions} ${item.name} ${copy.added}`)
     if (addedFeedbackTimer.current !== null) window.clearTimeout(addedFeedbackTimer.current)
     addedFeedbackTimer.current = window.setTimeout(() => {
       setAddedItemId('')
@@ -584,8 +594,8 @@ function PublicMenu({ slug }: { slug: string }) {
     if (nextQuantity !== currentQuantity) playCartSound(nextQuantity > currentQuantity ? 'add' : 'remove')
   }
 
-  if (error) return <div className="public-error"><span className="brand-mark"><Icon name="leaf" /></span><h1>We couldn’t find this menu.</h1><p>{error}</p></div>
-  if (!data) return <div className="public-loading"><span className="spinner" /> Setting the table…</div>
+  if (error) return <div className="public-error"><span className="brand-mark"><Icon name="leaf" /></span><h1>{copy.notFound}</h1><p>{error}</p></div>
+  if (!data) return <div className="public-loading" lang={language} dir={isRtl ? 'rtl' : 'ltr'}><span className="spinner" /> {copy.loading}</div>
   const { restaurant, categories } = data
   const socialProfiles = [
     { platform: 'instagram' as const, label: 'Instagram', url: restaurant.socialLinks?.instagram },
@@ -621,30 +631,31 @@ function PublicMenu({ slug }: { slug: string }) {
     }
   }
 
-  return <main className="public-menu" onPointerDownCapture={prepareCartAudio} onKeyDownCapture={(event) => {
+  return <main className="public-menu" lang={language} dir={isRtl ? 'rtl' : 'ltr'} onPointerDownCapture={prepareCartAudio} onKeyDownCapture={(event) => {
     if (event.key === 'Enter' || event.key === ' ') prepareCartAudio()
   }}>
-    <header className="public-header"><a className="public-brand" href="#">{restaurant.logo ? <img className="public-header-logo" src={assetUrl(restaurant.logo)} alt={`${restaurant.name} logo`} /> : <span className="brand-mark"><Icon name="leaf" size={18} /></span>}<span className="public-brand-name">{restaurant.name}</span></a><span className="public-header-note">A menu made with care</span><button key={cartAnimationKey} className={`public-cart-button ${cartAnimationKey ? 'cart-bump' : ''}`} onClick={() => setCartOpen(true)}><Icon name="bag" size={17} /> Your order <span>{totalCount}</span></button></header>
+    <header className="public-header"><a className="public-brand" href="#">{restaurant.logo ? <img className="public-header-logo" src={assetUrl(restaurant.logo)} alt={`${restaurant.name} logo`} /> : <span className="brand-mark"><Icon name="leaf" size={18} /></span>}<span className="public-brand-name">{restaurant.name}</span></a><span className="public-header-note">{copy.headerNote}</span><div className="public-header-actions">{supportedLanguages.length > 1 && <div className="public-language-select"><select aria-label={copy.language} value={language} onChange={(event) => { const selected = MENU_LANGUAGES.find(({ code }) => code === event.currentTarget.value); if (selected) setSelectedLanguage(selected.code) }}>{MENU_LANGUAGES.filter(({ code }) => supportedLanguages.includes(code)).map(({ code, name }) => <option key={code} value={code}>{name}</option>)}</select></div>}<button key={cartAnimationKey} className={`public-cart-button ${cartAnimationKey ? 'cart-bump' : ''}`} onClick={() => setCartOpen(true)}><Icon name="bag" size={17} /> {copy.order} <span>{totalCount}</span></button></div></header>
+    {restaurant.announcement && <div className="public-announcement" role="status"><div className="public-announcement-track"><span dir="auto">{restaurant.announcement}</span><span aria-hidden="true" dir="auto">{restaurant.announcement}</span></div></div>}
     {heroImages.length > 0 && <section className="public-hero-carousel" role="region" aria-label={`${restaurant.name} featured photos`} aria-roledescription="carousel">
       {heroImages.map((image, index) => <div className={`public-hero-slide ${index === heroSlideIndex ? 'active' : ''}`} key={image} aria-hidden={index !== heroSlideIndex}>
         <img src={assetUrl(image)} alt={`${restaurant.name} featured photo ${index + 1}`} />
       </div>)}
       {heroImages.length > 1 && <>
-        <button type="button" className="public-hero-arrow previous" aria-label="Previous featured photo" onClick={() => setHeroSlideIndex((current) => (current - 1 + heroImages.length) % heroImages.length)}>‹</button>
-        <button type="button" className="public-hero-arrow next" aria-label="Next featured photo" onClick={() => setHeroSlideIndex((current) => (current + 1) % heroImages.length)}>›</button>
-        <div className="public-hero-dots" role="group" aria-label="Choose a featured photo">
-          {heroImages.map((image, index) => <button type="button" key={image} className={index === heroSlideIndex ? 'active' : ''} aria-label={`Show featured photo ${index + 1}`} aria-pressed={index === heroSlideIndex} onClick={() => setHeroSlideIndex(index)} />)}
+        <button type="button" className="public-hero-arrow previous" aria-label={copy.previousPhoto} onClick={() => setHeroSlideIndex((current) => (current - 1 + heroImages.length) % heroImages.length)}>‹</button>
+        <button type="button" className="public-hero-arrow next" aria-label={copy.nextPhoto} onClick={() => setHeroSlideIndex((current) => (current + 1) % heroImages.length)}>›</button>
+        <div className="public-hero-dots" role="group" aria-label={copy.choosePhoto}>
+          {heroImages.map((image, index) => <button type="button" key={image} className={index === heroSlideIndex ? 'active' : ''} aria-label={`${copy.showPhoto} ${index + 1}`} aria-pressed={index === heroSlideIndex} onClick={() => setHeroSlideIndex(index)} />)}
         </div>
       </>}
     </section>}
     <div className="public-menu-content">
-      <div className="public-category-tabs"><button className={activeCategory === 'all' ? 'active' : ''} onClick={() => setActiveCategory('all')}>Everything</button>{categories.map((category) => <button key={category._id} className={activeCategory === category._id ? 'active' : ''} onClick={() => setActiveCategory(category._id)}>{category.name}</button>)}</div>
-      {visibleItems.length === 0 ? <div className="public-empty"><Icon name="leaf" size={25} /><h3>Something delicious is on its way.</h3><p>Check back soon for today's menu.</p></div> : <div className="public-items-grid">{visibleItems.map((item) => {
+      <div className="public-category-tabs"><button className={activeCategory === 'all' ? 'active' : ''} onClick={() => setActiveCategory('all')}>{copy.everything}</button>{categories.map((category) => <button key={category._id} className={activeCategory === category._id ? 'active' : ''} onClick={() => setActiveCategory(category._id)}>{category.name}</button>)}</div>
+      {visibleItems.length === 0 ? <div className="public-empty"><Icon name="leaf" size={25} /><h3>{copy.emptyTitle}</h3><p>{copy.emptyText}</p></div> : <div className="public-items-grid">{visibleItems.map((item) => {
         return <article className={`public-item ${!item.isAvailable ? 'public-unavailable' : ''}`} key={item._id}>
-          <button type="button" className="public-item-open" aria-label={`View ${item.name} details${item.isAvailable ? '' : ', currently unavailable'}`} onClick={() => { setSelectedQuantity(cart[item._id] || 1); setSelectedItem(item) }} />
+          <button type="button" className="public-item-open" aria-label={`${item.name}${item.isAvailable ? '' : `, ${copy.unavailable}`}`} onClick={() => { setSelectedQuantity(cart[item._id] || 1); setSelectedItem(item) }} />
           <div className="public-item-photo"><MenuThumb item={item} large /></div>
           <div className="public-item-copy"><h3>{item.name}</h3><b>{formatPrice(item.price, restaurant.currency)}</b></div>
-          {cart[item._id] > 0 && <div className="item-quantity"><span>In your order</span><div className="quantity-controls"><button type="button" onClick={() => setQuantity(item._id, cart[item._id] - 1)} aria-label={`Remove one ${item.name}`}><Icon name="minus" size={14} /></button><b>{cart[item._id]}</b><button type="button" disabled={cart[item._id] >= 99} onClick={() => updateCartItem(item, 1)} aria-label={`Add one ${item.name}`}><Icon name="plus" size={14} /></button></div></div>}
+          {cart[item._id] > 0 && <div className="item-quantity"><span>{copy.inOrder}</span><div className="quantity-controls"><button type="button" onClick={() => setQuantity(item._id, cart[item._id] - 1)} aria-label={`${copy.removeOne} ${item.name}`}><Icon name="minus" size={14} /></button><b>{cart[item._id]}</b><button type="button" disabled={cart[item._id] >= 99} onClick={() => updateCartItem(item, 1)} aria-label={`${copy.addOne} ${item.name}`}><Icon name="plus" size={14} /></button></div></div>}
         </article>
       })}</div>}
     </div>
@@ -655,14 +666,14 @@ function PublicMenu({ slug }: { slug: string }) {
           {restaurant.about && <p>{restaurant.about}</p>}
         </section>
         {(contactPhone || restaurant.address || socialProfiles.length > 0) && <section className="public-footer-contact">
-          <h3>Contact & location</h3>
+          <h3>{copy.contact}</h3>
           {contactPhone && <a href={`tel:${contactPhone}`}><Icon name="phone" size={16} /><span>{restaurant.whatsappNumber}</span></a>}
           {restaurant.address && <a href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(restaurant.address)}`} target="_blank" rel="noreferrer"><Icon name="pin" size={16} /><span>{restaurant.address}</span></a>}
-          {socialProfiles.length > 0 && <div className="public-social-links" aria-label="Social media">{socialProfiles.map((profile) => <a key={profile.platform} href={profile.url} target="_blank" rel="noreferrer" aria-label={profile.label} title={profile.label}><Icon name={profile.platform} size={17} /></a>)}</div>}
+          {socialProfiles.length > 0 && <div className="public-social-links" aria-label={copy.social}>{socialProfiles.map((profile) => <a key={profile.platform} href={profile.url} target="_blank" rel="noreferrer" aria-label={profile.label} title={profile.label}><Icon name={profile.platform} size={17} /></a>)}</div>}
         </section>}
         {restaurant.openingHours && restaurant.openingHours.length > 0 && <section className="public-footer-hours">
-          <h3><Icon name="clock" size={16} /> Opening hours</h3>
-          <ul>{restaurant.openingHours.map((hours) => <li key={hours.day}><span>{WEEK_DAYS.find(({ id }) => id === hours.day)?.label || hours.day}</span><b>{hours.isClosed ? 'Closed' : `${hours.open} – ${hours.close}`}</b></li>)}</ul>
+          <h3><Icon name="clock" size={16} /> {copy.hours}</h3>
+          <ul>{restaurant.openingHours.map((hours) => <li key={hours.day}><span>{formatWeekday(hours.day, language)}</span><b>{hours.isClosed ? copy.closed : `${hours.open} – ${hours.close}`}</b></li>)}</ul>
         </section>}
       </div>
       <div className="public-footer-bottom">© {CURRENT_YEAR} {restaurant.name}</div>
@@ -671,37 +682,37 @@ function PublicMenu({ slug }: { slug: string }) {
     {selectedItem && <Modal title={selectedItem.name} subtitle="" className="public-item-dialog" showHeading={false} ariaLabel={selectedItem.name} onClose={() => setSelectedItem(null)}>
       <div className="public-item-modal">
         <div className="item-sheet-grabber" />
-        <div className="public-item-modal-photo"><MenuThumb item={selectedItem} large /><button type="button" className="public-item-modal-close" onClick={() => setSelectedItem(null)} aria-label="Close item details"><Icon name="close" size={18} /></button></div>
+        <div className="public-item-modal-photo"><MenuThumb item={selectedItem} large /><button type="button" className="public-item-modal-close" onClick={() => setSelectedItem(null)} aria-label={copy.closeDetails}><Icon name="close" size={18} /></button></div>
         <div className="public-item-modal-content">
           <div className="public-item-modal-heading">
-            <div><span className="eyebrow">{categories.find((category) => category._id === selectedItem.categoryId)?.name || 'MENU ITEM'}</span><h2>{selectedItem.name}</h2></div>
+            <div><span className="eyebrow">{categories.find((category) => category._id === selectedItem.categoryId)?.name || copy.menuItem}</span><h2>{selectedItem.name}</h2></div>
             <span className="public-item-modal-price">{formatPrice(selectedItem.price, restaurant.currency)}</span>
           </div>
-          <p>{selectedItem.description || 'Made fresh with love.'}</p>
+          <p>{selectedItem.description || copy.madeFresh}</p>
           <div className="public-item-modal-quantity-row">
-            <span>Quantity</span>
-            <div className="public-item-modal-quantity" aria-label="Choose quantity">
-              <button type="button" disabled={selectedQuantity <= 1} onClick={() => setSelectedQuantity((quantity) => Math.max(1, quantity - 1))} aria-label="Decrease quantity"><Icon name="minus" size={18} /></button>
+            <span>{copy.quantity}</span>
+            <div className="public-item-modal-quantity" aria-label={copy.quantity}>
+              <button type="button" disabled={selectedQuantity <= 1} onClick={() => setSelectedQuantity((quantity) => Math.max(1, quantity - 1))} aria-label={copy.decrease}><Icon name="minus" size={18} /></button>
               <span aria-live="polite">{selectedQuantity}</span>
-              <button type="button" disabled={selectedQuantity >= 99} onClick={() => setSelectedQuantity((quantity) => Math.min(99, quantity + 1))} aria-label="Increase quantity"><Icon name="plus" size={18} /></button>
+              <button type="button" disabled={selectedQuantity >= 99} onClick={() => setSelectedQuantity((quantity) => Math.min(99, quantity + 1))} aria-label={copy.increase}><Icon name="plus" size={18} /></button>
             </div>
           </div>
           <button key={cartAnimationKey} className={`button public-item-add ${addedItemId === selectedItem._id ? 'item-added' : ''}`} disabled={!selectedItem.isAvailable} onClick={() => { updateCartItem(selectedItem, selectedQuantity, 'set'); setSelectedItem(null) }}>
-            {selectedItem.isAvailable ? `${cart[selectedItem._id] ? 'Update Cart' : 'Add to Cart'} - ${formatPrice(selectedItem.price * selectedQuantity, restaurant.currency)}` : 'Currently unavailable'}
+            {selectedItem.isAvailable ? `${cart[selectedItem._id] ? copy.updateCart : copy.addToCart} - ${formatPrice(selectedItem.price * selectedQuantity, restaurant.currency)}` : copy.unavailableButton}
           </button>
         </div>
       </div>
     </Modal>}
-    {totalCount > 0 && <button key={cartAnimationKey} className={`cart-float ${cartAnimationKey ? 'cart-bump' : ''}`} onClick={() => setCartOpen(true)}><span><Icon name="bag" size={19} /> Your order <i>{totalCount}</i></span><b>{formatPrice(total, restaurant.currency)}</b><Icon name="arrow" size={17} /></button>}
+    {totalCount > 0 && <button key={cartAnimationKey} className={`cart-float ${cartAnimationKey ? 'cart-bump' : ''}`} onClick={() => setCartOpen(true)}><span><Icon name="bag" size={19} /> {copy.order} <i>{totalCount}</i></span><b>{formatPrice(total, restaurant.currency)}</b><Icon name="arrow" size={17} /></button>}
     {cartOpen && (
       <div className="drawer-backdrop" onMouseDown={(event) => { if (event.currentTarget === event.target) setCartOpen(false) }}>
         <aside className="cart-drawer">
           <div className="drawer-heading">
-            <div><span className="eyebrow">A GOOD CHOICE</span><h2>Your order</h2></div>
-            <button className="icon-button" onClick={() => setCartOpen(false)} aria-label="Close order"><Icon name="close" /></button>
+            <div><span className="eyebrow">{copy.goodChoice}</span><h2>{copy.order}</h2></div>
+            <button className="icon-button" onClick={() => setCartOpen(false)} aria-label={copy.closeOrder}><Icon name="close" /></button>
           </div>
           {cartItems.length === 0 ? (
-            <div className="cart-empty"><Icon name="bag" size={30} /><p>Your order is still a blank page.</p></div>
+            <div className="cart-empty"><Icon name="bag" size={30} /><p>{copy.orderBlank}</p></div>
           ) : (
             <>
               <div className="cart-lines">
@@ -712,24 +723,24 @@ function PublicMenu({ slug }: { slug: string }) {
                       <b>{item.name}</b>
                       <span>{formatPrice(item.price * cart[item._id], restaurant.currency)}</span>
                       <div className="quantity-controls">
-                        <button type="button" onClick={() => setQuantity(item._id, cart[item._id] - 1)} aria-label="Decrease quantity"><Icon name="minus" size={13} /></button>
+                        <button type="button" onClick={() => setQuantity(item._id, cart[item._id] - 1)} aria-label={copy.decrease}><Icon name="minus" size={13} /></button>
                         <span>{cart[item._id]}</span>
-                        <button type="button" onClick={() => setQuantity(item._id, cart[item._id] + 1)} aria-label="Increase quantity"><Icon name="plus" size={13} /></button>
+                        <button type="button" onClick={() => setQuantity(item._id, cart[item._id] + 1)} aria-label={copy.increase}><Icon name="plus" size={13} /></button>
                       </div>
                     </div>
                   </div>
                 ))}
               </div>
               <form className="cart-checkout-form" onSubmit={(event) => void placeOrder(event)}>
-                <div className="cart-total"><span>Total</span><b>{formatPrice(total, restaurant.currency)}</b></div>
-                <label className="note-field">Your name<input required autoComplete="name" maxLength={80} value={customerName} onChange={(event) => { setCustomerName(event.target.value); setCheckoutError(''); setWhatsappUrl('') }} placeholder="Name for the order" /></label>
-                <label className="note-field">Phone number<input required type="tel" autoComplete="tel" maxLength={24} value={customerPhone} onChange={(event) => { setCustomerPhone(event.target.value); setCheckoutError(''); setWhatsappUrl('') }} placeholder="+974 5555 5555" /></label>
-                <label className="note-field">A note for the kitchen <span className="optional">optional</span><textarea rows={2} maxLength={300} value={note} onChange={(event) => { setNote(event.target.value); setCheckoutError(''); setWhatsappUrl('') }} placeholder="Anything we should know?" /></label>
-                <p className="whatsapp-note">Your details and order will be prepared in WhatsApp. You’ll send it there, and the restaurant will confirm with you.</p>
+                <div className="cart-total"><span>{copy.total}</span><b>{formatPrice(total, restaurant.currency)}</b></div>
+                <label className="note-field">{copy.name}<input required autoComplete="name" maxLength={80} value={customerName} onChange={(event) => { setCustomerName(event.target.value); setCheckoutError(''); setWhatsappUrl('') }} placeholder={copy.namePlaceholder} /></label>
+                <label className="note-field">{copy.phone}<input required type="tel" autoComplete="tel" maxLength={24} value={customerPhone} onChange={(event) => { setCustomerPhone(event.target.value); setCheckoutError(''); setWhatsappUrl('') }} placeholder="+974 5555 5555" /></label>
+                <label className="note-field">{copy.kitchenNote} <span className="optional">{copy.optional}</span><textarea rows={2} maxLength={300} value={note} onChange={(event) => { setNote(event.target.value); setCheckoutError(''); setWhatsappUrl('') }} placeholder={copy.notePlaceholder} /></label>
+                <p className="whatsapp-note">{copy.whatsappNote}</p>
                 {checkoutError && <div className="form-error" role="alert">{checkoutError}</div>}
-                {whatsappUrl && <a className="whatsapp-fallback" href={whatsappUrl} target="_blank" rel="noreferrer">Open WhatsApp message</a>}
+                {whatsappUrl && <a className="whatsapp-fallback" href={whatsappUrl} target="_blank" rel="noreferrer">{copy.openWhatsapp}</a>}
                 <button type="submit" className="button button-dark button-wide" disabled={checkoutBusy || !restaurant.whatsappNumber}>
-                  {checkoutBusy ? 'Preparing your order…' : restaurant.whatsappNumber ? 'Continue to WhatsApp' : 'WhatsApp number not available'} <Icon name="phone" size={16} />
+                  {checkoutBusy ? copy.preparing : restaurant.whatsappNumber ? copy.continueWhatsapp : copy.noWhatsapp} <Icon name="phone" size={16} />
                 </button>
               </form>
             </>

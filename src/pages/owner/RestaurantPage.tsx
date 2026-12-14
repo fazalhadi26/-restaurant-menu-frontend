@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { api, assetUrl } from '../../api'
 import type { OpeningHour, Restaurant, SocialLinks, Weekday } from '../../dashboard/types'
-import { WEEK_DAYS } from '../../dashboard/types'
+import { MENU_LANGUAGES, WEEK_DAYS } from '../../dashboard/types'
 import { Icon } from '../../dashboard/ui'
 
 export function RestaurantPage({ token, restaurant, publicUrl, onSave, flash }: { token: string; restaurant: Restaurant; publicUrl: string; onSave: () => Promise<void>; flash: (message: string) => void }) {
@@ -13,6 +13,8 @@ export function RestaurantPage({ token, restaurant, publicUrl, onSave, flash }: 
     whatsappNumber: restaurant.whatsappNumber,
     currency: restaurant.currency,
     showUnavailable: restaurant.menuSettings?.showUnavailable || false,
+    supportedLanguages: restaurant.menuSettings?.supportedLanguages || ['en'],
+    announcement: restaurant.announcement || '',
     socialLinks: {
       instagram: restaurant.socialLinks?.instagram || '',
       facebook: restaurant.socialLinks?.facebook || '',
@@ -122,6 +124,18 @@ export function RestaurantPage({ token, restaurant, publicUrl, onSave, flash }: 
       <div className="settings-main">
         <section className="panel settings-card"><div className="settings-title"><span className="settings-icon"><Icon name="store" /></span><div><h3>The essentials</h3><p>Your name, your place, your way.</p></div></div>
           <div className="settings-fields"><label>Restaurant name<input required maxLength={100} value={form.name} onChange={update('name')} /></label><label>About your restaurant<textarea rows={3} maxLength={600} value={form.about} onChange={update('about')} placeholder="Tell guests what makes your restaurant special." /></label><label>Address / location<textarea rows={2} maxLength={300} value={form.address} onChange={update('address')} placeholder="Street, neighborhood, city" /></label><div className="form-row"><label>WhatsApp / contact number<input value={form.whatsappNumber} onChange={update('whatsappNumber')} placeholder="+974 5555 5555" /></label><label>Currency<select value={form.currency} onChange={update('currency')}><option>QAR</option><option>USD</option><option>EUR</option><option>GBP</option><option>AED</option><option>SAR</option><option>KWD</option></select></label></div></div>
+        </section>
+        <section className="panel settings-card">
+          <div className="settings-title"><span className="settings-icon"><Icon name="external" /></span><div><h3>Public menu languages</h3><p>English is always the default. Choose which languages guests can switch to.</p></div></div>
+          <div className="language-options">
+            {MENU_LANGUAGES.map(({ code, name }) => <label key={code}><input type="checkbox" checked={code === 'en' || form.supportedLanguages.includes(code)} disabled={code === 'en'} onChange={(event) => setForm((current) => ({ ...current, supportedLanguages: event.target.checked ? [...current.supportedLanguages, code] : current.supportedLanguages.filter((language) => language !== code) }))} /> {name}{code === 'en' && <small>Default</small>}</label>)}
+          </div>
+          <p className="field-note">Switching languages translates menu buttons and labels only. Your restaurant and dish content stays as entered.</p>
+        </section>
+        <section className="panel settings-card">
+          <div className="settings-title"><span className="settings-icon peach"><Icon name="external" /></span><div><h3>Public announcement</h3><p>Share a short update that scrolls across the top of your public menu.</p></div></div>
+          <label>Announcement<textarea rows={2} maxLength={240} value={form.announcement} onChange={update('announcement')} placeholder="For example: Try our new seasonal menu!" /></label>
+          <p className="field-note">Leave empty to hide it. Up to 240 characters.</p>
         </section>
         <section className="panel settings-card hero-images-settings">
           <div className="settings-title"><span className="settings-icon peach"><Icon name="camera" /></span><div><h3>Public hero images</h3><p>Choose up to five photos to feature in a slider on your public menu.</p></div></div>

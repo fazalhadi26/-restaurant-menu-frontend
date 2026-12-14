@@ -2,6 +2,26 @@ export type User = { id: string; name: string; email: string; role: 'owner' | 's
 export type SocialLinks = { instagram: string; facebook: string; tiktok: string }
 export type Weekday = 'monday' | 'tuesday' | 'wednesday' | 'thursday' | 'friday' | 'saturday' | 'sunday'
 export type OpeningHour = { day: Weekday; isClosed: boolean; open: string; close: string }
+export const MENU_LANGUAGES = [
+  { code: 'en', name: 'English' },
+  { code: 'ar', name: 'العربية' },
+  { code: 'ur', name: 'اردو' },
+  { code: 'zh-CN', name: '中文' },
+  { code: 'hi', name: 'हिन्दी' },
+  { code: 'ml', name: 'മലയാളം' },
+  { code: 'ta', name: 'தமிழ்' },
+  { code: 'bn', name: 'বাংলা' },
+  { code: 'ne', name: 'नेपाली' },
+  { code: 'fil', name: 'Filipino' },
+  { code: 'fr', name: 'Français' },
+  { code: 'es', name: 'Español' },
+  { code: 'tr', name: 'Türkçe' },
+  { code: 'fa', name: 'فارسی' },
+  { code: 'de', name: 'Deutsch' },
+  { code: 'id', name: 'Bahasa Indonesia' },
+  { code: 'ru', name: 'Русский' },
+] as const
+export type MenuLanguage = typeof MENU_LANGUAGES[number]['code']
 export type Restaurant = {
   _id: string
   name: string
@@ -13,9 +33,10 @@ export type Restaurant = {
   whatsappNumber: string
   socialLinks?: SocialLinks
   openingHours?: OpeningHour[]
+  announcement?: string
   currency: string
   status?: 'active' | 'paused'
-  menuSettings: { showUnavailable: boolean }
+  menuSettings: { showUnavailable: boolean; supportedLanguages?: MenuLanguage[] }
 }
 export type ManagedRestaurant = Restaurant & {
   owner: { _id: string; name: string; email: string } | null
