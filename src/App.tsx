@@ -779,7 +779,7 @@ function PublicMenu({ slug }: { slug: string }) {
                 ))}
               </div>
               <form className="cart-checkout-form" onSubmit={(event) => void placeOrder(event)}>
-                <div className="coupon-entry">
+                {restaurant.hasActiveCoupons && <div className="coupon-entry">
                   <label className="note-field coupon-code-field">{copy.couponCode}
                     <div className="coupon-code-row">
                       <input value={couponCode} maxLength={32} onChange={(event) => { setCouponCode(event.target.value.toUpperCase()); invalidateCoupon() }} onKeyDown={(event) => { if (event.key === 'Enter') { event.preventDefault(); void applyCoupon() } }} placeholder={copy.couponPlaceholder} />
@@ -788,7 +788,7 @@ function PublicMenu({ slug }: { slug: string }) {
                   </label>
                   {couponError && <div className="form-error" role="alert">{couponError}</div>}
                   {appliedCoupon && <div className="coupon-applied" role="status"><span>{copy.couponApplied}: <b>{appliedCoupon.couponCode}</b></span><button type="button" aria-label={copy.removeCoupon} title={copy.removeCoupon} onClick={removeCoupon}><Icon name="close" size={15} /></button></div>}
-                </div>
+                </div>}
                 {appliedCoupon ? <div className="coupon-order-summary">
                   <div><span>{copy.subtotal}</span><b>{formatPrice(subtotal, restaurant.currency)}</b></div>
                   <div className="coupon-saving"><span>{copy.couponDiscount} ({appliedCoupon.couponCode})</span><b>−{formatPrice(appliedCoupon.discount, restaurant.currency)}</b></div>

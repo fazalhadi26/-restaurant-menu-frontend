@@ -34,6 +34,7 @@ export type Restaurant = {
   socialLinks?: SocialLinks
   openingHours?: OpeningHour[]
   announcement?: string
+  hasActiveCoupons?: boolean
   currency: string
   status?: 'active' | 'paused'
   menuSettings: { showUnavailable: boolean; supportedLanguages?: MenuLanguage[] }
