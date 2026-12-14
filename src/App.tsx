@@ -692,7 +692,7 @@ function PublicMenu({ slug }: { slug: string }) {
           <div className="public-item-modal-quantity-row">
             <span>{copy.quantity}</span>
             <div className="public-item-modal-quantity" aria-label={copy.quantity}>
-              <button type="button" disabled={selectedQuantity <= 1 && !(cart[selectedItem._id] > 0)} onClick={() => { if (selectedQuantity <= 1) { setQuantity(selectedItem._id, 0); setSelectedQuantity(1) } else setSelectedQuantity((quantity) => quantity - 1) }} aria-label={`${selectedQuantity === 1 ? copy.removeOne : copy.decrease} ${selectedItem.name}`}><Icon name={selectedQuantity === 1 ? 'trash' : 'minus'} size={18} /></button>
+              <button type="button" disabled={selectedQuantity <= 1 && !(cart[selectedItem._id] > 0)} onClick={() => { if (selectedQuantity <= 1) { setQuantity(selectedItem._id, 0); setSelectedItem(null) } else setSelectedQuantity((quantity) => quantity - 1) }} aria-label={`${selectedQuantity === 1 ? copy.removeOne : copy.decrease} ${selectedItem.name}`}><Icon name={selectedQuantity === 1 ? 'trash' : 'minus'} size={18} /></button>
               <span aria-live="polite">{selectedQuantity}</span>
               <button type="button" disabled={selectedQuantity >= 99} onClick={() => setSelectedQuantity((quantity) => Math.min(99, quantity + 1))} aria-label={copy.increase}><Icon name="plus" size={18} /></button>
             </div>
