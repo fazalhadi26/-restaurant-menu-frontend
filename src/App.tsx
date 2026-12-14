@@ -655,7 +655,7 @@ function PublicMenu({ slug }: { slug: string }) {
           <button type="button" className="public-item-open" aria-label={`${item.name}${item.isAvailable ? '' : `, ${copy.unavailable}`}`} onClick={() => { setSelectedQuantity(cart[item._id] || 1); setSelectedItem(item) }} />
           <div className="public-item-photo"><MenuThumb item={item} large /></div>
           <div className="public-item-copy"><h3>{item.name}</h3><ItemPrice item={item} currency={restaurant.currency} className="public-item-price-display" /></div>
-          {cart[item._id] > 0 && <div className="item-quantity"><span>{copy.inOrder}</span><div className="quantity-controls"><button type="button" onClick={() => setQuantity(item._id, cart[item._id] - 1)} aria-label={`${copy.removeOne} ${item.name}`}><Icon name="minus" size={14} /></button><b>{cart[item._id]}</b><button type="button" disabled={cart[item._id] >= 99} onClick={() => updateCartItem(item, 1)} aria-label={`${copy.addOne} ${item.name}`}><Icon name="plus" size={14} /></button></div></div>}
+          {cart[item._id] > 0 && <div className="item-quantity"><span>{copy.inOrder}</span><div className="quantity-controls"><button type="button" onClick={() => setQuantity(item._id, cart[item._id] - 1)} aria-label={`${copy.removeOne} ${item.name}`}><Icon name={cart[item._id] === 1 ? 'trash' : 'minus'} size={14} /></button><b>{cart[item._id]}</b><button type="button" disabled={cart[item._id] >= 99} onClick={() => updateCartItem(item, 1)} aria-label={`${copy.addOne} ${item.name}`}><Icon name="plus" size={14} /></button></div></div>}
         </article>
       })}</div>}
     </div>
@@ -692,7 +692,7 @@ function PublicMenu({ slug }: { slug: string }) {
           <div className="public-item-modal-quantity-row">
             <span>{copy.quantity}</span>
             <div className="public-item-modal-quantity" aria-label={copy.quantity}>
-              <button type="button" disabled={selectedQuantity <= 1} onClick={() => setSelectedQuantity((quantity) => Math.max(1, quantity - 1))} aria-label={copy.decrease}><Icon name="minus" size={18} /></button>
+              <button type="button" disabled={selectedQuantity <= 1 && !(cart[selectedItem._id] > 0)} onClick={() => { if (selectedQuantity <= 1) { setQuantity(selectedItem._id, 0); setSelectedQuantity(1) } else setSelectedQuantity((quantity) => quantity - 1) }} aria-label={`${selectedQuantity === 1 ? copy.removeOne : copy.decrease} ${selectedItem.name}`}><Icon name={selectedQuantity === 1 ? 'trash' : 'minus'} size={18} /></button>
               <span aria-live="polite">{selectedQuantity}</span>
               <button type="button" disabled={selectedQuantity >= 99} onClick={() => setSelectedQuantity((quantity) => Math.min(99, quantity + 1))} aria-label={copy.increase}><Icon name="plus" size={18} /></button>
             </div>
@@ -723,7 +723,7 @@ function PublicMenu({ slug }: { slug: string }) {
                       <b>{item.name}</b>
                       <span>{formatPrice(getMenuItemPrice(item) * cart[item._id], restaurant.currency)}</span>
                       <div className="quantity-controls">
-                        <button type="button" onClick={() => setQuantity(item._id, cart[item._id] - 1)} aria-label={copy.decrease}><Icon name="minus" size={13} /></button>
+                        <button type="button" onClick={() => setQuantity(item._id, cart[item._id] - 1)} aria-label={`${cart[item._id] === 1 ? copy.removeOne : copy.decrease} ${item.name}`}><Icon name={cart[item._id] === 1 ? 'trash' : 'minus'} size={13} /></button>
                         <span>{cart[item._id]}</span>
                         <button type="button" onClick={() => setQuantity(item._id, cart[item._id] + 1)} aria-label={copy.increase}><Icon name="plus" size={13} /></button>
                       </div>
