@@ -3155,6 +3155,24 @@ textarea {
     font-size: 14px;
   }
 
+  .public-item-discounted .public-item-copy {
+    min-height: 66px;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    gap: 5px;
+  }
+
+  .public-item-discounted .public-item-copy h3 {
+    width: 100%;
+    flex: 0 0 auto;
+    text-align: center;
+  }
+
+  .public-item-discounted .public-item-price-display {
+    justify-content: center;
+  }
+
   .public-item-price-display > b {
     padding: 4px 6px;
     font-size: 10px;

@@ -651,7 +651,7 @@ function PublicMenu({ slug }: { slug: string }) {
     <div className="public-menu-content">
       <div className="public-category-tabs"><button className={activeCategory === 'all' ? 'active' : ''} onClick={() => setActiveCategory('all')}>{copy.everything}</button>{categories.map((category) => <button key={category._id} className={activeCategory === category._id ? 'active' : ''} onClick={() => setActiveCategory(category._id)}>{category.name}</button>)}</div>
       {visibleItems.length === 0 ? <div className="public-empty"><Icon name="leaf" size={25} /><h3>{copy.emptyTitle}</h3><p>{copy.emptyText}</p></div> : <div className="public-items-grid">{visibleItems.map((item) => {
-        return <article className={`public-item ${!item.isAvailable ? 'public-unavailable' : ''}`} key={item._id}>
+        return <article className={`public-item ${!item.isAvailable ? 'public-unavailable' : ''} ${item.discountedPrice != null ? 'public-item-discounted' : ''}`} key={item._id}>
           <button type="button" className="public-item-open" aria-label={`${item.name}${item.isAvailable ? '' : `, ${copy.unavailable}`}`} onClick={() => { setSelectedQuantity(cart[item._id] || 1); setSelectedItem(item) }} />
           <div className="public-item-photo"><MenuThumb item={item} large /></div>
           <div className="public-item-copy"><h3>{item.name}</h3><ItemPrice item={item} currency={restaurant.currency} className="public-item-price-display" /></div>
