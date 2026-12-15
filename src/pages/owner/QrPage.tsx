@@ -15,7 +15,7 @@ export function QrPage({ token, restaurant, publicUrl }: { token: string; restau
       else URL.revokeObjectURL(objectUrl)
     }).catch((requestError: unknown) => setError(requestError instanceof Error ? requestError.message : 'Could not make your QR code.'))
     return () => { active = false; if (objectUrl) URL.revokeObjectURL(objectUrl) }
-  }, [token])
+  }, [publicUrl, restaurant.slug, token])
 
   return <div className="page-wrap">
     <div className="page-heading"><span className="eyebrow">THE SHORTEST ROUTE TO SOMETHING GOOD</span><h1>Your QR code</h1><p>Put it on the table. Let the menu do the rest.</p></div>
