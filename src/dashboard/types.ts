@@ -29,6 +29,16 @@ export type RestaurantOrderSettings = {
   delivery: boolean
   deliveryCharge: number
 }
+export const PUBLIC_MENU_THEMES = [
+  { id: 'garden', name: 'Garden', description: 'Botanical greens and soft editorial details.' },
+  { id: 'bistro', name: 'Bistro', description: 'Warm brasserie tones with a classic feel.' },
+  { id: 'studio', name: 'Studio', description: 'Minimal, crisp and quietly modern.' },
+  { id: 'market', name: 'Market', description: 'Fresh color and lively market energy.' },
+  { id: 'luxe', name: 'Luxe', description: 'Refined charcoal, cream and gold accents.' },
+  { id: 'retro', name: 'Retro', description: 'A bold, playful diner-inspired look.' },
+] as const
+export type PublicMenuTheme = typeof PUBLIC_MENU_THEMES[number]['id']
+export type PublicMenuColorMode = 'light' | 'dark'
 export type Restaurant = {
   _id: string
   name: string
@@ -45,7 +55,12 @@ export type Restaurant = {
   currency: string
   orderSettings?: RestaurantOrderSettings
   status?: 'active' | 'paused'
-  menuSettings: { showUnavailable: boolean; supportedLanguages?: MenuLanguage[] }
+  menuSettings: {
+    showUnavailable: boolean
+    supportedLanguages?: MenuLanguage[]
+    theme?: PublicMenuTheme
+    colorMode?: PublicMenuColorMode
+  }
 }
 export type ManagedRestaurant = Restaurant & {
   owner: { _id: string; name: string; email: string } | null

@@ -4,6 +4,7 @@ import type { OpeningHour, OrderMethod, Restaurant, SocialLinks, Weekday } from 
 import { MENU_LANGUAGES, WEEK_DAYS } from '../../dashboard/types'
 import { Icon } from '../../dashboard/ui'
 import { CouponsSection } from './CouponsSection'
+import { RestaurantThemePicker } from './RestaurantThemePicker'
 
 export function RestaurantPage({ token, restaurant, publicUrl, onSave, flash }: { token: string; restaurant: Restaurant; publicUrl: string; onSave: () => Promise<void>; flash: (message: string) => void }) {
   const [form, setForm] = useState({
@@ -21,6 +22,8 @@ export function RestaurantPage({ token, restaurant, publicUrl, onSave, flash }: 
     },
     showUnavailable: restaurant.menuSettings?.showUnavailable || false,
     supportedLanguages: restaurant.menuSettings?.supportedLanguages || ['en'],
+    theme: restaurant.menuSettings?.theme || 'garden',
+    colorMode: restaurant.menuSettings?.colorMode || 'light',
     announcement: restaurant.announcement || '',
     socialLinks: {
       instagram: restaurant.socialLinks?.instagram || '',
@@ -141,6 +144,12 @@ export function RestaurantPage({ token, restaurant, publicUrl, onSave, flash }: 
         <section className="panel settings-card"><div className="settings-title"><span className="settings-icon"><Icon name="store" /></span><div><h3>The essentials</h3><p>Your name, your place, your way.</p></div></div>
           <div className="settings-fields"><label>Restaurant name<input required maxLength={100} value={form.name} onChange={update('name')} /></label><label>About your restaurant<textarea rows={3} maxLength={600} value={form.about} onChange={update('about')} placeholder="Tell guests what makes your restaurant special." /></label><label>Address / location<textarea rows={2} maxLength={300} value={form.address} onChange={update('address')} placeholder="Street, neighborhood, city" /></label><div className="form-row"><label>WhatsApp / contact number<input value={form.whatsappNumber} onChange={update('whatsappNumber')} placeholder="+974 5555 5555" /></label><label>Currency<select value={form.currency} onChange={update('currency')}><option>QAR</option><option>USD</option><option>EUR</option><option>GBP</option><option>AED</option><option>SAR</option><option>KWD</option></select></label></div></div>
         </section>
+        <RestaurantThemePicker
+          theme={form.theme}
+          colorMode={form.colorMode}
+          onThemeChange={(theme) => setForm((current) => ({ ...current, theme }))}
+          onColorModeChange={(colorMode) => setForm((current) => ({ ...current, colorMode }))}
+        />
         <section className="panel settings-card">
           <div className="settings-title"><span className="settings-icon"><Icon name="bag" /></span><div><h3>Order methods</h3><p>Choose how customers can place an order from your public menu.</p></div></div>
           <div className="order-method-settings">

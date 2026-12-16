@@ -1,0 +1,61 @@
+.root {
+  --theme-page: #f5f2eb;
+  --theme-surface: #fffdf8;
+  --theme-text: #272520;
+  --theme-muted: #817a6c;
+  --theme-line: #e3dccb;
+  --theme-accent: #9b783e;
+  --theme-accent-soft: #f0e9d8;
+  --theme-radius: 3px;
+  min-height: 100vh;
+  color: var(--theme-text);
+  background: var(--theme-page);
+  font-family: "Palatino Linotype", "Book Antiqua", Georgia, serif;
+  transition: color 220ms ease, background 220ms ease;
+}
+
+.root[data-color-mode="dark"] {
+  --theme-page: #151513;
+  --theme-surface: #201f1b;
+  --theme-text: #f1ecdf;
+  --theme-muted: #b7ad98;
+  --theme-line: #403c31;
+  --theme-accent: #d7b574;
+  --theme-accent-soft: #332f25;
+}
+
+.root :global(.public-header) { color: var(--theme-text); background: var(--theme-surface); border-bottom: 1px solid var(--theme-accent); }
+.root :global(.public-brand-name),
+.root :global(.public-item-copy h3),
+.root :global(.public-footer-heading h2) { color: var(--theme-text); font-family: inherit; letter-spacing: 0.03em; }
+.root :global(.public-header-note),
+.root :global(.public-item-copy p),
+.root :global(.public-footer) { color: var(--theme-muted); }
+.root :global(.public-menu-content) { background: var(--theme-page); }
+.root :global(.public-category-tabs) { border-bottom: 1px solid var(--theme-accent); }
+.root :global(.public-category-tabs button) { color: var(--theme-muted); border-radius: 0; letter-spacing: 0.05em; }
+.root :global(.public-category-tabs button.active) { color: var(--theme-accent); background: transparent; box-shadow: inset 0 -1px var(--theme-accent); }
+.root :global(.public-item) { overflow: hidden; color: var(--theme-text); background: var(--theme-surface); border: 1px solid var(--theme-line); border-radius: var(--theme-radius); box-shadow: 0 9px 28px rgba(47, 42, 30, 0.06); }
+.root :global(.public-item-photo) { border-radius: 0; }
+.root :global(.public-item-price-display b),
+.root :global(.public-item-modal-price-display b) { color: var(--theme-accent); background: var(--theme-accent-soft); border-color: var(--theme-line); }
+.root :global(.public-cart-button),
+.root :global(.cart-float),
+.root :global(.public-item-add) { color: #161511; background: var(--theme-accent); border-radius: 2px; letter-spacing: 0.04em; }
+.root :global(.public-footer) { color: var(--theme-muted); background: var(--theme-surface); border-top: 1px solid var(--theme-accent); }
+.root :global(.public-footer-bottom) { border-color: var(--theme-line); }
+.root :global(.public-item-dialog),
+.root :global(.cart-drawer) { color: var(--theme-text); background: var(--theme-surface); }
+.root :global(.public-item-options) { border-color: var(--theme-line); }
+.root :global(.public-item-options legend),
+.root :global(.public-item-modal-content h2),
+.root :global(.drawer-heading h2) { color: var(--theme-text); }
+.root :global(.public-item-modal-content > p) { color: var(--theme-muted); }
+.root :global(.public-item-option) { color: var(--theme-text); background: var(--theme-page); border-color: var(--theme-line); }
+.root :global(.public-item-option:has(input:checked)) { background: var(--theme-accent-soft); border-color: var(--theme-accent); }
+.root :global(.cart-line) { border-color: var(--theme-line); }
+
+@media (prefers-reduced-motion: reduce) {
+  .root,
+  .root :global(*) { scroll-behavior: auto !important; transition-duration: 0.01ms !important; animation-duration: 0.01ms !important; }
+}

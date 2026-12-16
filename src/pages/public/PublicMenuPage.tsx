@@ -1,10 +1,16 @@
 import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react'
 import { api, apiGet, assetUrl } from '../../api'
-import { CURRENT_YEAR, MENU_LANGUAGES } from '../../dashboard/types'
-import type { Category, MenuItem, MenuLanguage, OrderMethod, Restaurant, Subcategory, Weekday } from '../../dashboard/types'
+import { CURRENT_YEAR, MENU_LANGUAGES, PUBLIC_MENU_THEMES } from '../../dashboard/types'
+import type { Category, MenuItem, MenuLanguage, OrderMethod, PublicMenuTheme, Restaurant, Subcategory, Weekday } from '../../dashboard/types'
 import { getPublicMenuCopy } from '../../dashboard/publicMenuCopy'
 import { Icon, ItemPrice, MenuThumb, Modal } from '../../dashboard/ui'
 import { formatPrice, getMenuItemPrice } from '../../dashboard/format'
+import gardenTheme from './themes/GardenTheme.module.css'
+import bistroTheme from './themes/BistroTheme.module.css'
+import studioTheme from './themes/StudioTheme.module.css'
+import marketTheme from './themes/MarketTheme.module.css'
+import luxeTheme from './themes/LuxeTheme.module.css'
+import retroTheme from './themes/RetroTheme.module.css'
 type AppliedCoupon = { couponCode: string; subtotal: number; discount: number; total: number }
 type CartLine = { itemId: string; variantId: string; addonIds: string[]; quantity: number }
 function getCartLineKey(itemId: string, variantId: string, addonIds: string[]) {
@@ -206,6 +212,17 @@ export function PublicMenuPage({ slug }: { slug: string }) {
   if (error) return <div className="public-error"><span className="brand-mark"><Icon name="leaf" /></span><h1>{copy.notFound}</h1><p>{error}</p></div>
   if (!data) return <div className="public-loading" lang={language} dir={isRtl ? 'rtl' : 'ltr'}><span className="spinner" /> {copy.loading}</div>
   const { restaurant, categories } = data
+  const requestedTheme = restaurant.menuSettings?.theme
+  const theme = PUBLIC_MENU_THEMES.find((option) => option.id === requestedTheme)?.id ?? 'garden'
+  const themeClasses: Record<PublicMenuTheme, string> = {
+    garden: gardenTheme.root,
+    bistro: bistroTheme.root,
+    studio: studioTheme.root,
+    market: marketTheme.root,
+    luxe: luxeTheme.root,
+    retro: retroTheme.root,
+  }
+  const colorMode = restaurant.menuSettings?.colorMode === 'dark' ? 'dark' : 'light'
   const orderSettings = restaurant.orderSettings ?? { dineIn: true, takeaway: false, delivery: false, deliveryCharge: 0 }
   const enabledOrderMethods = [
     { value: 'dineIn' as const, label: copy.dineIn, enabled: orderSettings.dineIn },
@@ -285,7 +302,7 @@ export function PublicMenuPage({ slug }: { slug: string }) {
     }
   }
 
-  return <main className="public-menu" lang={language} dir={isRtl ? 'rtl' : 'ltr'} onPointerDownCapture={prepareCartAudio} onKeyDownCapture={(event) => {
+  return <main className={`public-menu ${themeClasses[theme]}`} data-color-mode={colorMode} lang={language} dir={isRtl ? 'rtl' : 'ltr'} onPointerDownCapture={prepareCartAudio} onKeyDownCapture={(event) => {
     if (event.key === 'Enter' || event.key === ' ') prepareCartAudio()
   }}>
     <header className="public-header"><a className="public-brand" href="#">{restaurant.logo ? <img className="public-header-logo" src={assetUrl(restaurant.logo)} alt={`${restaurant.name} logo`} /> : <span className="brand-mark"><Icon name="leaf" size={18} /></span>}<span className="public-brand-name">{restaurant.name}</span></a><span className="public-header-note">{copy.headerNote}</span><div className="public-header-actions">{supportedLanguages.length > 1 && <div className="public-language-select"><select aria-label={copy.language} value={language} onChange={(event) => { const selected = MENU_LANGUAGES.find(({ code }) => code === event.currentTarget.value); if (selected) setSelectedLanguage(selected.code) }}>{MENU_LANGUAGES.filter(({ code }) => supportedLanguages.includes(code)).map(({ code, name }) => <option key={code} value={code}>{name}</option>)}</select></div>}<button key={cartAnimationKey} className={`public-cart-button ${cartAnimationKey ? 'cart-bump' : ''}`} onClick={() => setCartOpen(true)}><Icon name="bag" size={17} /> {copy.order} <span>{totalCount}</span></button></div></header>
