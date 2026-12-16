@@ -24,10 +24,14 @@
   --theme-accent-soft: #49322d;
 }
 
-.root :global(.public-header) { color: var(--theme-text); background: var(--theme-surface); border-bottom: 3px double var(--theme-accent); }
+.root :global(.public-header) { min-height: 66px; height: auto; padding-top: 8px; padding-bottom: 8px; color: var(--theme-text); background: var(--theme-surface); border-bottom: 3px double var(--theme-accent); }
+.root :global(.public-brand) { min-width: 0; max-width: 65%; flex: 1 1 auto; line-height: 1.15; }
+.root :global(.public-brand-name) { display: block; max-width: none; overflow: visible; color: var(--theme-text); text-overflow: clip; white-space: normal; overflow-wrap: anywhere; }
+.root :global(.public-header-logo) { width: auto; height: auto; max-width: min(250px, 46vw); max-height: 46px; border-radius: 0; background: transparent; object-fit: contain; }
 .root :global(.public-brand-name),
 .root :global(.public-item-copy h3),
 .root :global(.public-footer-heading h2) { color: var(--theme-text); font-family: Georgia, "Times New Roman", serif; font-weight: 800; }
+.root :global(.public-item-copy h3) { overflow: visible; text-overflow: clip; white-space: normal; overflow-wrap: anywhere; line-height: 1.3; }
 .root :global(.public-header-note),
 .root :global(.public-item-copy p),
 .root :global(.public-footer) { color: var(--theme-muted); }
@@ -35,8 +39,16 @@
 .root :global(.public-category-tabs) { border: 2px dashed var(--theme-line); border-radius: 14px; }
 .root :global(.public-category-tabs button) { color: var(--theme-muted); border-radius: 999px; }
 .root :global(.public-category-tabs button.active) { color: #fff; background: var(--theme-accent); }
-.root :global(.public-item) { overflow: hidden; color: var(--theme-text); background: var(--theme-surface); border: 2px solid var(--theme-line); border-radius: var(--theme-radius); box-shadow: 4px 4px 0 var(--theme-line); }
-.root :global(.public-item-photo) { border: 2px solid var(--theme-line); border-radius: 12px; }
+.root :global(.public-items-grid) { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; }
+.root :global(.public-item) { overflow: hidden; color: var(--theme-text); background: var(--theme-surface); border: 2px solid var(--theme-line); border-radius: var(--theme-radius); box-shadow: 4px 4px 0 var(--theme-line); animation: retroCardIn 540ms cubic-bezier(0.2, 0.8, 0.2, 1) both; transition: transform 200ms ease, box-shadow 200ms ease; }
+.root :global(.public-item:hover) { transform: translateY(-4px) rotate(-0.5deg); box-shadow: 7px 8px 0 var(--theme-line); }
+.root :global(.public-item-photo) { height: 184px; border: 2px solid var(--theme-line); border-radius: 12px; }
+.root :global(.public-item-copy) { min-height: 86px; flex-direction: column; justify-content: center; gap: 7px; text-align: center; }
+.root :global(.public-item-copy h3) { flex: 0 1 auto; }
+.root :global(.public-item-price-display) { justify-content: center; }
+.root :global(.item-quantity) { margin: 0 12px 12px; }
+.root :global(.public-item:nth-child(2)) { animation-delay: 60ms; }
+.root :global(.public-item:nth-child(3)) { animation-delay: 120ms; }
 .root :global(.public-item-price-display b),
 .root :global(.public-item-modal-price-display b) { color: var(--theme-accent); background: var(--theme-accent-soft); border-color: var(--theme-line); }
 .root :global(.public-cart-button),
@@ -58,4 +70,20 @@
 @media (prefers-reduced-motion: reduce) {
   .root,
   .root :global(*) { scroll-behavior: auto !important; transition-duration: 0.01ms !important; animation-duration: 0.01ms !important; }
+  .root :global(.public-item:hover) { transform: none !important; }
+  .root :global(.public-item:hover .public-item-photo > .menu-thumb) { transform: none !important; }
+}
+
+@keyframes retroCardIn {
+  from { opacity: 0; transform: translateY(11px) rotate(-1deg); }
+  to { opacity: 1; transform: translateY(0) rotate(0); }
+}
+
+@media (max-width: 680px) {
+  .root :global(.public-header) { min-height: 57px; }
+  .root :global(.public-brand) { max-width: calc(100% - 120px); }
+  .root :global(.public-items-grid) { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 9px; }
+  .root :global(.public-item-photo) { height: 126px; }
+  .root :global(.public-item-copy) { min-height: 78px; padding: 10px 8px; }
+  .root :global(.item-quantity) { margin: 0 8px 9px; }
 }
