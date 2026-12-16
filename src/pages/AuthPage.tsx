@@ -3,7 +3,7 @@ import { api } from '../api'
 import type { User } from '../dashboard/types'
 import { Icon } from '../dashboard/ui'
 export function AuthPage({ onAuthenticated }: { onAuthenticated: (token: string, user: User) => void }) {
-  const [mode, setMode] = useState<'login' | 'signup'>('signup')
+  const [mode, setMode] = useState<'login' | 'signup'>('login')
   const [form, setForm] = useState({ name: '', email: '', password: '', restaurantName: '', slug: '', whatsappNumber: '', address: '', currency: 'QAR' })
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
@@ -49,17 +49,15 @@ export function AuthPage({ onAuthenticated }: { onAuthenticated: (token: string,
           <h2>{mode === 'signup' ? 'Start your story' : 'Welcome back'}</h2>
           <p className="auth-subtitle">{mode === 'signup' ? 'Set up your space. Your first menu is just around the corner.' : 'Sign in to pick up right where you left off.'}</p>
           <form onSubmit={submit} className="auth-form">
-            {mode === 'signup' && (
-              <>
-                <label>Your name<input autoComplete="name" required minLength={2} value={form.name} onChange={update('name')} placeholder="e.g. Alex Morgan" /></label>
-                <label>Restaurant name<input required minLength={2} value={form.restaurantName} onChange={update('restaurantName')} placeholder="e.g. Olive & Oak" /></label>
-                <div className="form-row">
-                  <label>Menu URL<input required value={form.slug} onChange={update('slug')} placeholder="olive-and-oak" /></label>
-                  <label>Currency<select value={form.currency} onChange={update('currency')}><option>QAR</option><option>USD</option><option>EUR</option><option>GBP</option><option>AED</option><option>SAR</option></select></label>
-                </div>
-                <label>WhatsApp number <span className="optional">optional</span><input value={form.whatsappNumber} onChange={update('whatsappNumber')} placeholder="+974 5555 5555" /></label>
-              </>
-            )}
+            {mode === 'signup' && <>
+              <label>Your name<input autoComplete="name" required minLength={2} value={form.name} onChange={update('name')} placeholder="e.g. Alex Morgan" /></label>
+              <label>Restaurant name<input required minLength={2} value={form.restaurantName} onChange={update('restaurantName')} placeholder="e.g. Olive & Oak" /></label>
+              <div className="form-row">
+                <label>Menu URL<input required value={form.slug} onChange={update('slug')} placeholder="olive-and-oak" /></label>
+                <label>Currency<select value={form.currency} onChange={update('currency')}><option>QAR</option><option>USD</option><option>EUR</option><option>GBP</option><option>AED</option><option>SAR</option></select></label>
+              </div>
+              <label>WhatsApp number <span className="optional">optional</span><input value={form.whatsappNumber} onChange={update('whatsappNumber')} placeholder="+974 5555 5555" /></label>
+            </>}
             <label>Email address<input type="email" autoComplete="email" required value={form.email} onChange={update('email')} placeholder="you@restaurant.com" /></label>
             <label>Password<input type="password" autoComplete={mode === 'signup' ? 'new-password' : 'current-password'} required minLength={mode === 'signup' ? 8 : undefined} value={form.password} onChange={update('password')} placeholder={mode === 'signup' ? 'At least 8 characters' : 'Your password'} /></label>
             {error && <div className="form-error" role="alert">{error}</div>}
@@ -72,7 +70,6 @@ export function AuthPage({ onAuthenticated }: { onAuthenticated: (token: string,
     </main>
   )
 }
-
 
 function slugFromName(value: string) {
   return value.toLowerCase().trim().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')
