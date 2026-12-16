@@ -2185,6 +2185,17 @@ textarea {
   font-size: 12px;
 }
 
+.app-loading-error {
+  flex-direction: column;
+  text-align: center;
+}
+
+.app-loading-error p {
+  max-width: min(440px, calc(100vw - 40px));
+  margin: 0;
+  line-height: 1.6;
+}
+
 .spinner {
   width: 19px;
   height: 19px;

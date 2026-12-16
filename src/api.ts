@@ -1,5 +1,7 @@
 const API_BASE = import.meta.env.VITE_API_URL
 
+const pendingGetRequests = new Map<string, Promise<unknown>>()
+
 type RequestOptions = Omit<RequestInit, 'body'> & {
   body?: BodyInit | Record<string, unknown>
   token?: string
@@ -30,6 +32,20 @@ export async function api<T>(path: string, options: RequestOptions = {}): Promis
   }
 
   return response.json() as Promise<T>
+}
+
+export function apiGet<T>(path: string, token?: string): Promise<T> {
+  const key = JSON.stringify([API_BASE, path, token || ''])
+  const pendingRequest = pendingGetRequests.get(key)
+  if (pendingRequest) return pendingRequest as Promise<T>
+
+  const request = api<T>(path, { method: 'GET', token, cache: 'no-store' })
+  pendingGetRequests.set(key, request)
+  void request.then(
+    () => { if (pendingGetRequests.get(key) === request) pendingGetRequests.delete(key) },
+    () => { if (pendingGetRequests.get(key) === request) pendingGetRequests.delete(key) },
+  )
+  return request
 }
 
 export async function apiBlob(path: string, token: string): Promise<Blob> {

@@ -1,5 +1,5 @@
 import { useEffect, useState, type FormEvent } from 'react'
-import { api } from '../../api'
+import { api, apiGet } from '../../api'
 import type { Coupon, Restaurant } from '../../dashboard/types'
 import { Icon } from '../../dashboard/ui'
 import { formatPrice } from '../../dashboard/format'
@@ -32,13 +32,13 @@ export function CouponsSection({ token, restaurant, flash }: { token: string; re
   const [error, setError] = useState('')
 
   const loadCoupons = async () => {
-    const result = await api<{ coupons: Coupon[] }>('/coupons', { token })
+    const result = await apiGet<{ coupons: Coupon[] }>('/coupons', token)
     setCoupons(result.coupons)
   }
 
   useEffect(() => {
     let active = true
-    api<{ coupons: Coupon[] }>('/coupons', { token })
+    apiGet<{ coupons: Coupon[] }>('/coupons', token)
       .then(({ coupons: savedCoupons }) => { if (active) setCoupons(savedCoupons) })
       .catch((requestError: unknown) => { if (active) setError(requestError instanceof Error ? requestError.message : 'Could not load coupons.') })
       .finally(() => { if (active) setLoading(false) })
