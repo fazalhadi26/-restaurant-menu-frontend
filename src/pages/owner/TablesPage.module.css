@@ -1,0 +1,568 @@
+.tableSection {
+  display: grid;
+  gap: 18px;
+}
+
+.sectionHeading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.sectionHeading h2 {
+  margin: 5px 0 0;
+  color: #293a2d;
+  font-family: var(--serif);
+  font-size: 27px;
+  font-weight: 500;
+}
+
+.sectionHeading p {
+  margin: 5px 0 0;
+  color: #778279;
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.sectionTools {
+  display: flex;
+  align-items: center;
+  flex: 0 0 auto;
+  gap: 10px;
+}
+
+.tableCount {
+  padding: 5px 10px;
+  border-radius: 999px;
+  color: #527057;
+  background: #edf4ec;
+  font-size: 11px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.tableGrid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.tableItem {
+  min-width: 0;
+  overflow: hidden;
+  border: 1px solid #e5eae5;
+  border-radius: 16px;
+  background: #fff;
+  box-shadow: 0 4px 14px rgba(37, 52, 39, 0.045);
+  transition: border-color 160ms ease, box-shadow 160ms ease, transform 160ms ease;
+}
+
+.tableItem:hover {
+  transform: translateY(-2px);
+  border-color: #cfdacf;
+  box-shadow: 0 10px 24px rgba(37, 52, 39, 0.09);
+}
+
+.tableCard {
+  min-width: 0;
+  padding: 15px;
+}
+
+.tableCardHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.tableCardTools {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  margin-top: 8px;
+}
+
+.tableNumber {
+  display: flex;
+  align-items: baseline;
+  min-width: 0;
+  flex: 1;
+  gap: 8px;
+}
+
+.tableNumber span {
+  color: #849087;
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: 0.12em;
+}
+
+.tableNumber b {
+  overflow-wrap: anywhere;
+  color: #354b39;
+  font-family: var(--serif);
+  font-size: clamp(17px, 2vw, 22px);
+  font-weight: 550;
+}
+
+.tableUrlLink {
+  display: inline-grid;
+  flex: 0 0 auto;
+  width: 32px;
+  height: 32px;
+  place-items: center;
+  border: 1px solid #e6e9e2;
+  border-radius: 9px;
+  color: #527057;
+  background: #fbfcfa;
+  text-decoration: none;
+}
+
+.tableUrlLink:hover {
+  border-color: #cbd9c9;
+  background: #edf4ec;
+}
+
+.tableUrlLink:focus-visible {
+  outline: 2px solid #527057;
+  outline-offset: 2px;
+}
+
+.tableIconButton {
+  display: inline-grid;
+  flex: 0 0 auto;
+  width: 32px;
+  height: 32px;
+  place-items: center;
+  border: 1px solid #dce8dc;
+  border-radius: 9px;
+  color: #47714d;
+  background: #f0f6ef;
+  cursor: pointer;
+  transition: color 140ms ease, border-color 140ms ease, background 140ms ease;
+}
+
+.tableIconButton:hover:not(:disabled) {
+  border-color: #cbd9c9;
+  color: #355a3e;
+  background: #edf4ec;
+}
+
+.tableIconButton:focus-visible {
+  outline: 2px solid #527057;
+  outline-offset: 2px;
+}
+
+.tableIconButton:disabled {
+  cursor: not-allowed;
+  opacity: 0.55;
+}
+
+.tableDeleteButton:hover:not(:disabled) {
+  border-color: #e8c1bb;
+  color: #983d35;
+  background: #fff0ed;
+}
+
+.tableIconButton.tableDeleteButton {
+  border-color: #f0d9d5;
+  color: #a64c41;
+  background: #fff5f3;
+}
+
+.qrPanel {
+  display: grid;
+  justify-items: center;
+  gap: 9px;
+  margin-top: 13px;
+  padding: 12px;
+  border: 1px solid #eef1ed;
+  border-radius: 13px;
+  background: #f8faf8;
+}
+
+.qrPanel > img {
+  width: min(100%, 136px);
+  aspect-ratio: 1;
+  padding: 6px;
+  border: 1px solid #e5eae5;
+  border-radius: 9px;
+  background: #fff;
+  object-fit: contain;
+}
+
+.deleteDialogBackdrop {
+  z-index: 80;
+  background: rgba(25, 38, 29, 0.48);
+  backdrop-filter: blur(4px);
+}
+
+.deleteDialogPositioner {
+  z-index: 81;
+  padding: 18px;
+}
+
+.deleteDialog {
+  width: min(100%, 440px);
+  overflow: hidden;
+  border: 1px solid #e8ece7;
+  border-radius: 18px;
+  background: #fff;
+  box-shadow: 0 24px 70px rgba(20, 34, 24, 0.22);
+}
+
+.deleteDialogHeader {
+  display: flex;
+  align-items: flex-start;
+  gap: 13px;
+  padding: 23px 23px 14px;
+}
+
+.deleteDialogMark {
+  display: grid;
+  flex: 0 0 auto;
+  width: 40px;
+  height: 40px;
+  place-items: center;
+  border-radius: 12px;
+  color: #9c493e;
+  background: #fff0ed;
+}
+
+.deleteDialogHeading {
+  min-width: 0;
+  padding-top: 1px;
+}
+
+.deleteDialogHeading h2 {
+  margin: 0;
+  color: #27382d;
+  font-size: 18px;
+  font-weight: 650;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+
+.deleteDialogHeading p {
+  margin: 6px 0 0;
+  color: #727d74;
+  font-size: 13px;
+  line-height: 1.55;
+}
+
+.deleteDialogClose {
+  display: grid;
+  flex: 0 0 auto;
+  width: 32px;
+  height: 32px;
+  margin: -4px -5px 0 auto;
+  place-items: center;
+  border: 0;
+  border-radius: 9px;
+  color: #738076;
+  background: transparent;
+  cursor: pointer;
+}
+
+.deleteDialogClose:hover:not(:disabled) {
+  color: #34483a;
+  background: #f1f4f1;
+}
+
+.deleteDialogBody {
+  padding: 0 23px 22px;
+}
+
+.deleteDialogActions {
+  display: flex;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 9px;
+  margin-top: 19px;
+}
+
+.deleteDialogActions > button {
+  min-width: 110px;
+  min-height: 39px;
+  border-radius: 9px;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.deleteDialogCancel {
+  border: 1px solid #dfe5df;
+  color: #526055;
+  background: #fff;
+}
+
+.deleteDialogConfirm {
+  border: 1px solid #ad4336;
+  color: #fff;
+  background: #ad4336;
+}
+
+.deleteDialogConfirm:hover:not(:disabled) {
+  border-color: #91372d;
+  background: #91372d;
+}
+
+.editorDialogBackdrop {
+  z-index: 80;
+  background: rgba(25, 38, 29, 0.48);
+  backdrop-filter: blur(4px);
+}
+
+.editorDialogPositioner {
+  z-index: 81;
+  padding: 18px;
+}
+
+.editorDialog {
+  width: min(100%, 480px);
+  max-height: min(90dvh, 680px);
+  overflow: auto;
+  border: 1px solid #e5ebe5;
+  border-radius: 18px;
+  color: #314238;
+  background: #fff;
+  box-shadow: 0 28px 90px rgba(20, 38, 27, 0.24);
+}
+
+.editorDialogHeader {
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+  padding: 24px 24px 18px;
+  border-bottom: 1px solid #edf0ec;
+}
+
+.editorDialogMark {
+  display: grid;
+  flex: 0 0 auto;
+  width: 42px;
+  height: 42px;
+  place-items: center;
+  border-radius: 13px;
+  color: #3e6c4a;
+  background: #edf5eb;
+}
+
+.editorDialogHeading {
+  min-width: 0;
+  padding-top: 1px;
+}
+
+.editorDialogHeading h2 {
+  margin: 0;
+  color: #293a2d;
+  font-size: 20px;
+  font-weight: 650;
+  line-height: 1.35;
+}
+
+.editorDialogHeading p {
+  margin: 6px 0 0;
+  color: #778279;
+  font-size: 12px;
+  line-height: 1.55;
+}
+
+.editorDialogClose {
+  display: grid;
+  flex: 0 0 auto;
+  width: 34px;
+  height: 34px;
+  margin: -4px -4px 0 auto;
+  place-items: center;
+  border: 0;
+  border-radius: 9px;
+  color: #738076;
+  background: transparent;
+  cursor: pointer;
+}
+
+.editorDialogClose:hover:not(:disabled) {
+  color: #34483a;
+  background: #f1f4f1;
+}
+
+.editorDialogBody {
+  padding: 21px 24px 17px;
+}
+
+.fieldLabel {
+  display: block;
+  margin-bottom: 7px;
+  color: #394b3e;
+  font-size: 12px;
+  font-weight: 650;
+}
+
+.tableLabelInput {
+  display: block;
+  width: 100%;
+  min-height: 45px;
+  padding: 0 13px;
+  border: 1px solid #dfe6df;
+  border-radius: 10px;
+  outline: none;
+  color: #293a2d;
+  background: #fff;
+  font: inherit;
+  font-size: 13px;
+  transition: border-color 150ms ease, box-shadow 150ms ease;
+}
+
+.tableLabelInput::placeholder {
+  color: #a0aaa2;
+}
+
+.tableLabelInput:focus {
+  border-color: #7d9b7e;
+  box-shadow: 0 0 0 3px rgba(91, 126, 91, 0.13);
+}
+
+.fieldHint {
+  margin: 7px 0 0;
+  color: #859087;
+  font-size: 11px;
+  line-height: 1.5;
+}
+
+.editorDialogBody :global(.form-error) {
+  margin-top: 13px;
+}
+
+.editorDialogFooter {
+  display: flex;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 9px;
+  padding: 0 24px 23px;
+}
+
+.editorDialogFooter > button {
+  min-width: 110px;
+  min-height: 40px;
+  border-radius: 9px;
+  font-size: 12px;
+  font-weight: 650;
+}
+
+.editorCancel {
+  border: 1px solid #dfe5df;
+  color: #526055;
+  background: #fff;
+}
+
+.editorSave {
+  border: 1px solid #3e6c4a;
+  color: #fff;
+  background: #3e6c4a;
+}
+
+.editorSave:hover:not(:disabled) {
+  border-color: #315a3b;
+  background: #315a3b;
+}
+
+.empty {
+  display: grid;
+  justify-items: center;
+  padding: 34px 16px;
+  color: #7d8b7e;
+  text-align: center;
+}
+
+.empty h3 {
+  margin: 10px 0 0;
+  color: #354b39;
+}
+
+.empty p {
+  margin: 6px 0 0;
+  font-size: 13px;
+}
+
+.empty > button {
+  margin-top: 15px;
+}
+
+.tip {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  margin-top: 24px;
+  color: #78837a;
+  font-size: 12px;
+  line-height: 1.6;
+}
+
+.tip svg {
+  flex: 0 0 auto;
+  margin-top: 2px;
+  color: #647d62;
+}
+
+@media (max-width: 560px) {
+  .sectionHeading h2 {
+    font-size: 23px;
+  }
+}
+
+@media (max-width: 1080px) {
+  .tableGrid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 760px) {
+  .sectionHeading {
+    align-items: stretch;
+    flex-direction: column;
+  }
+
+  .sectionTools {
+    justify-content: space-between;
+  }
+
+  .tableGrid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 9px;
+  }
+
+  .tableCard {
+    padding: 11px;
+  }
+
+  .qrPanel {
+    padding: 9px;
+  }
+
+  .qrPanel > img {
+    width: min(100%, 120px);
+  }
+
+  .editorDialogHeader {
+    padding: 20px 18px 16px;
+  }
+
+  .editorDialogBody {
+    padding: 18px 18px 15px;
+  }
+
+  .editorDialogFooter {
+    padding: 0 18px 18px;
+  }
+
+  .deleteDialogHeader {
+    padding: 20px 18px 14px;
+  }
+
+  .deleteDialogBody {
+    padding: 0 18px 18px;
+  }
+}

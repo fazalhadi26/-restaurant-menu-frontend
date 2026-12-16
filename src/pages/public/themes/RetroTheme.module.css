@@ -35,6 +35,9 @@
 .root :global(.public-announcement) { color: #fff1d9; background: #9c4439; border-top: 2px dashed #f3c49d; border-bottom: 2px dashed #f3c49d; }
 .root :global(.public-announcement-track) { animation-duration: 23s; }
 .root :global(.public-announcement-track span) { font-family: Georgia, "Times New Roman", serif; font-size: 13px; font-weight: 700; letter-spacing: 0.04em; }
+.root :global(.public-table-banner) { overflow-wrap: anywhere; padding: 9px 16px; color: var(--theme-accent); background: var(--theme-accent-soft); border-bottom: 2px dashed var(--theme-line); font-size: 12px; font-weight: 800; text-align: center; }
+.root :global(.public-table-banner.invalid) { color: #8d3932; background: #fff0ec; }
+.root :global(.table-select-field select) { width: 100%; min-height: 40px; padding: 9px 11px; border: 2px solid var(--theme-line); border-radius: 999px; color: var(--theme-text); background: var(--theme-page); font: inherit; }
 .root :global(.public-header-note),
 .root :global(.public-item-copy p),
 .root :global(.public-footer) { color: var(--theme-muted); }

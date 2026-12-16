@@ -5,12 +5,13 @@ import { retryNetworkRequest } from '../../dashboard/retryNetworkRequest'
 import { useDashboardRoute } from '../../dashboard/useDashboardRoute'
 import { Icon } from '../../dashboard/ui'
 
-const OWNER_DASHBOARD_VIEWS: readonly View[] = ['overview', 'menu', 'categories', 'restaurant', 'qr']
+const OWNER_DASHBOARD_VIEWS: readonly View[] = ['overview', 'menu', 'categories', 'restaurant', 'qr', 'tables']
 const CategoriesPage = lazy(() => import('./CategoriesPage').then(({ CategoriesPage: page }) => ({ default: page })))
 const MenuPage = lazy(() => import('./MenuPage').then(({ MenuPage: page }) => ({ default: page })))
 const OverviewPage = lazy(() => import('./OverviewPage').then(({ OverviewPage: page }) => ({ default: page })))
 const QrPage = lazy(() => import('./QrPage').then(({ QrPage: page }) => ({ default: page })))
 const RestaurantPage = lazy(() => import('./RestaurantPage').then(({ RestaurantPage: page }) => ({ default: page })))
+const TablesPage = lazy(() => import('./TablesPage').then(({ TablesPage: page }) => ({ default: page })))
 
 export function OwnerDashboardPage({ token, user, onSignOut }: { token: string; user: User; onSignOut: () => void }) {
   const [restaurant, setRestaurant] = useState<Restaurant | null>(null)
@@ -72,6 +73,7 @@ export function OwnerDashboardPage({ token, user, onSignOut }: { token: string; 
     { id: 'categories', label: 'Categories', icon: 'layers' },
     { id: 'restaurant', label: 'Restaurant', icon: 'store' },
     { id: 'qr', label: 'QR code', icon: 'qr' },
+    { id: 'tables', label: 'Tables & QR codes', icon: 'grid' },
   ]
 
   if (loading) return <div className="app-loading"><span className="spinner" /> Setting the table…</div>
@@ -106,6 +108,7 @@ export function OwnerDashboardPage({ token, user, onSignOut }: { token: string; 
             {view === 'categories' && <CategoriesPage token={token} categories={categories} subcategories={subcategories} refresh={load} flash={flash} />}
             {view === 'restaurant' && restaurant && <RestaurantPage token={token} restaurant={restaurant} publicUrl={publicUrl} onSave={load} flash={flash} />}
             {view === 'qr' && restaurant && <QrPage token={token} restaurant={restaurant} publicUrl={publicUrl} />}
+            {view === 'tables' && restaurant && <TablesPage token={token} restaurant={restaurant} publicUrl={publicUrl} refresh={load} flash={flash} />}
           </Suspense>
         </div>
       </section>

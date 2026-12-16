@@ -1,8 +1,9 @@
 import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react'
 import { api, apiGet, assetUrl } from '../../api'
 import { CURRENT_YEAR, MENU_LANGUAGES, PUBLIC_MENU_THEMES } from '../../dashboard/types'
-import type { Category, MenuItem, MenuLanguage, OrderMethod, PublicMenuTheme, Restaurant, Subcategory, Weekday } from '../../dashboard/types'
+import type { Category, MenuItem, MenuLanguage, OrderMethod, PublicMenuTheme, Restaurant, RestaurantTable, Subcategory, Weekday } from '../../dashboard/types'
 import { getPublicMenuCopy } from '../../dashboard/publicMenuCopy'
+import { getTableLabel } from '../../dashboard/format'
 import { Icon, ItemPrice, MenuThumb, Modal } from '../../dashboard/ui'
 import { formatPrice, getMenuItemPrice } from '../../dashboard/format'
 import gardenTheme from './themes/GardenTheme.module.css'
@@ -50,6 +51,7 @@ export function PublicMenuPage({ slug }: { slug: string }) {
   const [customerPhone, setCustomerPhone] = useState('')
   const [note, setNote] = useState('')
   const [deliveryAddress, setDeliveryAddress] = useState('')
+  const [selectedTableId, setSelectedTableId] = useState('')
   const [selectedOrderMethod, setSelectedOrderMethod] = useState<OrderMethod>('dineIn')
   const [checkoutError, setCheckoutError] = useState('')
   const [checkoutBusy, setCheckoutBusy] = useState(false)
@@ -212,6 +214,10 @@ export function PublicMenuPage({ slug }: { slug: string }) {
   if (error) return <div className="public-error"><span className="brand-mark"><Icon name="leaf" /></span><h1>{copy.notFound}</h1><p>{error}</p></div>
   if (!data) return <div className="public-loading" lang={language} dir={isRtl ? 'rtl' : 'ltr'}><span className="spinner" /> {copy.loading}</div>
   const { restaurant, categories } = data
+  const tables: RestaurantTable[] = restaurant.tables || []
+  const scannedTableId = new URLSearchParams(window.location.search).get('table') || ''
+  const scannedTable = tables.find((table) => table._id === scannedTableId)
+  const invalidScannedTable = Boolean(scannedTableId) && !scannedTable
   const requestedTheme = restaurant.menuSettings?.theme
   const theme = PUBLIC_MENU_THEMES.find((option) => option.id === requestedTheme)?.id ?? 'garden'
   const themeClasses: Record<PublicMenuTheme, string> = {
@@ -232,6 +238,7 @@ export function PublicMenuPage({ slug }: { slug: string }) {
   const activeOrderMethod = enabledOrderMethods.some(({ value }) => value === selectedOrderMethod)
     ? selectedOrderMethod
     : enabledOrderMethods[0]?.value || 'dineIn'
+  const orderTableId = activeOrderMethod === 'dineIn' ? scannedTable?._id || selectedTableId : ''
   const deliveryFee = activeOrderMethod === 'delivery' ? Number(orderSettings.deliveryCharge) || 0 : 0
   const total = Math.max(0, subtotal - (appliedCoupon?.discount || 0)) + deliveryFee
   const socialProfiles = [
@@ -275,6 +282,14 @@ export function PublicMenuPage({ slug }: { slug: string }) {
     event.preventDefault()
     setCheckoutError('')
     setWhatsappUrl('')
+    if (activeOrderMethod === 'dineIn' && invalidScannedTable) {
+      setCheckoutError('This table QR code is no longer active. Please use the main menu QR code or ask staff for a current code.')
+      return
+    }
+    if (activeOrderMethod === 'dineIn' && tables.length > 0 && !orderTableId) {
+      setCheckoutError('Choose a table before placing a dine-in order.')
+      return
+    }
     const popup = window.open('about:blank', '_blank')
     if (popup) popup.opener = null
     setCheckoutBusy(true)
@@ -287,6 +302,7 @@ export function PublicMenuPage({ slug }: { slug: string }) {
           note,
           orderMethod: activeOrderMethod,
           deliveryAddress,
+          tableId: orderTableId || undefined,
           couponCode: appliedCoupon?.couponCode || '',
           items: cartLines.map(({ itemId, variantId, addonIds, quantity }) => ({ itemId, variantId: variantId || undefined, addonIds, quantity })),
         },
@@ -307,6 +323,8 @@ export function PublicMenuPage({ slug }: { slug: string }) {
   }}>
     <header className="public-header"><a className="public-brand" href="#">{restaurant.logo ? <img className="public-header-logo" src={assetUrl(restaurant.logo)} alt={`${restaurant.name} logo`} /> : <span className="public-brand-name">{restaurant.name}</span>}</a><span className="public-header-note">{copy.headerNote}</span><div className="public-header-actions">{supportedLanguages.length > 1 && <div className="public-language-select"><select aria-label={copy.language} value={language} onChange={(event) => { const selected = MENU_LANGUAGES.find(({ code }) => code === event.currentTarget.value); if (selected) setSelectedLanguage(selected.code) }}>{MENU_LANGUAGES.filter(({ code }) => supportedLanguages.includes(code)).map(({ code, name }) => <option key={code} value={code}>{name}</option>)}</select></div>}<button key={cartAnimationKey} className={`public-cart-button ${cartAnimationKey ? 'cart-bump' : ''}`} onClick={() => setCartOpen(true)}><Icon name="bag" size={17} /> {copy.order} <span>{totalCount}</span></button></div></header>
     {restaurant.announcement && <div className="public-announcement" role="status"><div className="public-announcement-track"><span dir="auto">{restaurant.announcement}</span><span aria-hidden="true" dir="auto">{restaurant.announcement}</span></div></div>}
+    {scannedTable && <div className="public-table-banner" role="status">Dine-In · {getTableLabel(scannedTable)}</div>}
+    {invalidScannedTable && <div className="public-table-banner invalid" role="alert">This table QR code is no longer active. Please ask staff for a current code.</div>}
     {heroImages.length > 0 && <section className="public-hero-carousel" role="region" aria-label={`${restaurant.name} featured photos`} aria-roledescription="carousel">
       {heroImages.map((image, index) => <div className={`public-hero-slide ${index === heroSlideIndex ? 'active' : ''}`} key={image} aria-hidden={index !== heroSlideIndex}>
         <img src={assetUrl(image)} alt={`${restaurant.name} featured photo ${index + 1}`} />
@@ -432,6 +450,12 @@ export function PublicMenuPage({ slug }: { slug: string }) {
                     {enabledOrderMethods.map(({ value, label }) => <button type="button" key={value} className={activeOrderMethod === value ? 'active' : ''} aria-pressed={activeOrderMethod === value} onClick={() => { setSelectedOrderMethod(value); setCheckoutError(''); setWhatsappUrl('') }}>{label}</button>)}
                   </div>
                 </div>
+                {activeOrderMethod === 'dineIn' && tables.length > 0 && !scannedTableId && <label className="note-field table-select-field">Table
+                  <select required value={selectedTableId} onChange={(event) => { setSelectedTableId(event.target.value); setCheckoutError(''); setWhatsappUrl('') }}>
+                    <option value="">Choose your table</option>
+                    {tables.slice().sort((a, b) => getTableLabel(a).localeCompare(getTableLabel(b), undefined, { numeric: true, sensitivity: 'base' })).map((table) => <option key={table._id} value={table._id}>{getTableLabel(table)}</option>)}
+                  </select>
+                </label>}
                 {activeOrderMethod === 'delivery' && <label className="note-field delivery-address-field">{copy.deliveryAddress}
                   <input required minLength={3} autoComplete="street-address" maxLength={300} value={deliveryAddress} onChange={(event) => { setDeliveryAddress(event.target.value); setCheckoutError(''); setWhatsappUrl('') }} placeholder={copy.deliveryAddress} />
                 </label>}

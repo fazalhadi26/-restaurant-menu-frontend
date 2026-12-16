@@ -39,6 +39,7 @@ export const PUBLIC_MENU_THEMES = [
 ] as const
 export type PublicMenuTheme = typeof PUBLIC_MENU_THEMES[number]['id']
 export type PublicMenuColorMode = 'light' | 'dark'
+export type RestaurantTable = { _id: string; label?: string; number?: number }
 export type Restaurant = {
   _id: string
   name: string
@@ -55,6 +56,7 @@ export type Restaurant = {
   currency: string
   orderSettings?: RestaurantOrderSettings
   status?: 'active' | 'paused'
+  tables?: RestaurantTable[]
   menuSettings: {
     showUnavailable: boolean
     supportedLanguages?: MenuLanguage[]
@@ -95,7 +97,7 @@ export type Coupon = {
   createdAt: string
 }
 export type DashboardStats = { categories: number; subcategories: number; items: number; availableItems: number }
-export type View = 'overview' | 'menu' | 'categories' | 'restaurant' | 'qr'
+export type View = 'overview' | 'menu' | 'categories' | 'restaurant' | 'qr' | 'tables'
 export type AdminView = 'overview' | 'restaurants' | 'owners'
 export type ApiRestaurantResponse = { restaurant: Restaurant; publicUrl: string }
 export type CategoriesResponse = { categories: Category[]; subcategories: Subcategory[] }
