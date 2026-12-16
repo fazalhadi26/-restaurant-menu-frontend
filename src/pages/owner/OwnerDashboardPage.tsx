@@ -1,5 +1,5 @@
 import { lazy, Suspense, useCallback, useEffect, useState } from 'react'
-import { api, apiGet, assetUrl } from '../../api'
+import { apiGet, assetUrl } from '../../api'
 import type { ApiRestaurantResponse, CategoriesResponse, DashboardStats, IconName, ItemsResponse, MenuItem, Restaurant, Subcategory, User, View } from '../../dashboard/types'
 import { retryNetworkRequest } from '../../dashboard/retryNetworkRequest'
 import { useDashboardRoute } from '../../dashboard/useDashboardRoute'
