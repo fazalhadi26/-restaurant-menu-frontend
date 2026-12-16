@@ -42,8 +42,10 @@
 .root :global(.public-item) { position: relative; overflow: hidden; color: var(--theme-text); background: var(--theme-surface); border: 2px solid var(--theme-line); border-radius: var(--theme-radius); box-shadow: 0 6px 0 rgba(132, 91, 40, 0.08); animation: marketCardIn 460ms cubic-bezier(0.2, 0.8, 0.2, 1) both; transition: transform 220ms ease, box-shadow 220ms ease; }
 .root :global(.public-item:hover) { transform: translateY(-5px) rotate(-0.3deg); box-shadow: 0 13px 0 rgba(132, 91, 40, 0.12); }
 .root :global(.public-item-photo) { height: 218px; border-radius: 12px; }
-.root :global(.public-item-copy) { position: relative; z-index: 2; display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 7px; margin: -22px 12px 0; padding: 15px 13px 10px; border-radius: 14px; background: var(--theme-surface); pointer-events: none; }
-.root :global(.public-item-copy h3) { min-width: 0; }
+.root :global(.public-item-copy) { position: relative; z-index: 2; display: grid; grid-template-columns: minmax(0, 1fr); justify-items: center; gap: 7px; margin: -22px 12px 0; padding: 15px 13px 13px; border-radius: 14px; background: var(--theme-surface); pointer-events: none; text-align: center; }
+.root :global(.public-item-copy h3) { min-width: 0; width: 100%; text-align: center; }
+.root :global(.public-item-price-display) { justify-content: center; }
+.root :global(.market-item-description) { width: 100%; margin: 0; color: var(--theme-muted); font-size: 12px; line-height: 1.5; text-align: center; }
 .root :global(.item-quantity) { z-index: 2; margin: 0 12px 12px; }
 .root :global(.public-item:nth-child(2)) { animation-delay: 50ms; }
 .root :global(.public-item:nth-child(3)) { animation-delay: 100ms; }
