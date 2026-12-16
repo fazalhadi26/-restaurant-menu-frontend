@@ -1,7 +1,7 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { Button, Dialog, Field, IconButton, Input, NativeSelect, Portal, Textarea } from '@chakra-ui/react'
 import { api } from '../../api'
-import type { Category, MenuItem, Restaurant, Subcategory } from '../../dashboard/types'
+import type { Category, MenuItem, MenuItemOption, Restaurant, Subcategory } from '../../dashboard/types'
 import { EmptyState, Icon, ItemPrice, MenuThumb } from '../../dashboard/ui'
 
 export function MenuPage({ token, restaurant, categories, subcategories, items, refresh, flash }: { token: string; restaurant: Restaurant; categories: Category[]; subcategories: Subcategory[]; items: MenuItem[]; refresh: () => Promise<void>; flash: (message: string) => void }) {
@@ -73,6 +73,8 @@ function ItemModal({ token, categories, subcategories, item, onClose, onSaved }:
   const [discountedPrice, setDiscountedPrice] = useState(item?.discountedPrice != null ? String(item.discountedPrice) : '')
   const [categoryId, setCategoryId] = useState(item?.categoryId || categories[0]?._id || '')
   const [subcategoryId, setSubcategoryId] = useState(item?.subcategoryId || '')
+  const [variants, setVariants] = useState<Array<Pick<MenuItemOption, 'name' | 'price'>>>(item?.variants || [])
+  const [addons, setAddons] = useState<Array<Pick<MenuItemOption, 'name' | 'price'>>>(item?.addons || [])
   const [image, setImage] = useState<File | null>(null)
   const [imagePreview, setImagePreview] = useState('')
   const [error, setError] = useState('')
@@ -103,6 +105,8 @@ function ItemModal({ token, categories, subcategories, item, onClose, onSaved }:
     body.set('discountedPrice', discountedPrice)
     body.set('categoryId', categoryId)
     body.set('subcategoryId', subcategoryId)
+    body.set('variants', JSON.stringify(variants))
+    body.set('addons', JSON.stringify(addons))
     if (image) body.set('image', image)
     try {
       await api(item ? `/items/${item._id}` : '/items', { method: item ? 'PATCH' : 'POST', token, body })
@@ -186,6 +190,22 @@ function ItemModal({ token, categories, subcategories, item, onClose, onSaved }:
                     </Field.Root>
                   )}
 
+                  <OptionEditor
+                    title="Variants"
+                    description="Guests must choose one variant. Each option has its own full price."
+                    options={variants}
+                    onChange={setVariants}
+                    namePlaceholder="e.g. Large"
+                  />
+
+                  <OptionEditor
+                    title="Add-ons"
+                    description="Guests can select multiple extras; each price is added to the item."
+                    options={addons}
+                    onChange={setAddons}
+                    namePlaceholder="e.g. Extra cheese"
+                  />
+
                   <label className="menu-item-photo-field">
                     <span className="menu-item-photo-preview">
                       {imagePreview ? <img src={imagePreview} alt="Selected dish" /> : item ? <MenuThumb item={item} large /> : <span className="menu-item-photo-placeholder"><Icon name="camera" size={20} /></span>}
@@ -214,5 +234,29 @@ function ItemModal({ token, categories, subcategories, item, onClose, onSaved }:
         </Dialog.Positioner>
       </Portal>
     </Dialog.Root>
+  )
+}
+
+function OptionEditor({ title, description, options, onChange, namePlaceholder }: {
+  title: string
+  description: string
+  options: Array<{ name: string; price: number }>
+  onChange: (options: Array<{ name: string; price: number }>) => void
+  namePlaceholder: string
+}) {
+  return (
+    <section className="menu-option-editor">
+      <div className="menu-option-editor-heading">
+        <div><b>{title}</b><small>{description}</small></div>
+        <Button type="button" className="menu-item-secondary" variant="outline" onClick={() => onChange([...options, { name: '', price: 0 }])}>Add {title === 'Variants' ? 'variant' : 'add-on'}</Button>
+      </div>
+      {options.map((option, index) => (
+        <div className="menu-option-row" key={`${title}-${index}`}>
+          <Input aria-label={`${title} ${index + 1} name`} required maxLength={60} value={option.name} onChange={(event) => onChange(options.map((entry, entryIndex) => entryIndex === index ? { ...entry, name: event.target.value } : entry))} placeholder={namePlaceholder} />
+          <Input aria-label={`${title} ${index + 1} price`} required type="number" min="0" step="0.01" value={option.price} onChange={(event) => onChange(options.map((entry, entryIndex) => entryIndex === index ? { ...entry, price: Number(event.target.value) } : entry))} placeholder="0.00" />
+          <Button type="button" className="menu-option-remove" variant="ghost" aria-label={`Remove ${title === 'Variants' ? 'variant' : 'add-on'} ${option.name || index + 1}`} onClick={() => onChange(options.filter((_, entryIndex) => entryIndex !== index))}>Remove</Button>
+        </div>
+      ))}
+    </section>
   )
 }

@@ -17,6 +17,16 @@ import './App.css'
 const OWNER_DASHBOARD_VIEWS: readonly View[] = ['overview', 'menu', 'categories', 'restaurant', 'qr']
 const SUPER_ADMIN_DASHBOARD_VIEWS: readonly AdminView[] = ['overview', 'restaurants', 'owners']
 type AppliedCoupon = { couponCode: string; subtotal: number; discount: number; total: number }
+type CartLine = { itemId: string; variantId: string; addonIds: string[]; quantity: number }
+function getCartLineKey(itemId: string, variantId: string, addonIds: string[]) {
+  return `${itemId}:${variantId}:${[...addonIds].sort().join(',')}`
+}
+function getConfiguredItemPrice(item: MenuItem, variantId: string, addonIds: string[]) {
+  const variant = item.variants?.find((option) => option._id === variantId)
+  const basePrice = variant?.price ?? getMenuItemPrice(item)
+  const addonsPrice = addonIds.reduce((total, addonId) => total + (item.addons?.find((option) => option._id === addonId)?.price || 0), 0)
+  return basePrice + addonsPrice
+}
 const WEEKDAY_INDEX: Record<Weekday, number> = {
   monday: 0, tuesday: 1, wednesday: 2, thursday: 3, friday: 4, saturday: 5, sunday: 6,
 }
@@ -459,9 +469,11 @@ function PublicMenu({ slug }: { slug: string }) {
   const [selectedLanguage, setSelectedLanguage] = useState<MenuLanguage>('en')
   const [activeCategory, setActiveCategory] = useState('all')
   const [heroSlideIndex, setHeroSlideIndex] = useState(0)
-  const [cart, setCart] = useState<Record<string, number>>({})
+  const [cart, setCart] = useState<Record<string, CartLine>>({})
   const [selectedItem, setSelectedItem] = useState<MenuItem | null>(null)
   const [selectedQuantity, setSelectedQuantity] = useState(1)
+  const [selectedVariantId, setSelectedVariantId] = useState('')
+  const [selectedAddonIds, setSelectedAddonIds] = useState<string[]>([])
   const [addedItemId, setAddedItemId] = useState('')
   const [addedMessage, setAddedMessage] = useState('')
   const [cartAnimationKey, setCartAnimationKey] = useState(0)
@@ -508,24 +520,31 @@ function PublicMenu({ slug }: { slug: string }) {
   }, [])
 
   const visibleItems = useMemo(() => (data?.items || []).filter((item) => activeCategory === 'all' || item.categoryId === activeCategory), [data?.items, activeCategory])
-  const cartItems = (data?.items || []).filter((item) => cart[item._id] > 0)
-  const totalCount = Object.values(cart).reduce((sum, quantity) => sum + quantity, 0)
-  const subtotal = cartItems.reduce((sum, item) => sum + getMenuItemPrice(item) * cart[item._id], 0)
+  const cartLines = Object.values(cart)
+  const cartItems = [...new Set(cartLines.map((line) => line.itemId))]
+    .map((itemId) => data?.items.find((item) => item._id === itemId))
+    .filter((item): item is MenuItem => Boolean(item))
+  const cartQuantity = (itemId: string) => cartLines.filter((line) => line.itemId === itemId).reduce((sum, line) => sum + line.quantity, 0)
+  const totalCount = cartLines.reduce((sum, line) => sum + line.quantity, 0)
+  const subtotal = cartLines.reduce((sum, line) => {
+    const item = data?.items.find((entry) => entry._id === line.itemId)
+    return sum + (item ? getConfiguredItemPrice(item, line.variantId, line.addonIds) * line.quantity : 0)
+  }, 0)
   const invalidateCoupon = () => {
     couponRequestId.current += 1
     setCouponBusy(false)
     setAppliedCoupon(null)
     setCouponError('')
   }
-  const setQuantity = (itemId: string, quantity: number) => {
-    const currentQuantity = cart[itemId] || 0
+  const setQuantity = (lineKey: string, quantity: number) => {
+    const currentQuantity = cart[lineKey]?.quantity || 0
     setCheckoutError('')
     setWhatsappUrl('')
     invalidateCoupon()
     setCart((current) => {
       const next = { ...current }
-      if (quantity <= 0) delete next[itemId]
-      else next[itemId] = quantity
+      if (quantity <= 0) delete next[lineKey]
+      else if (next[lineKey]) next[lineKey] = { ...next[lineKey], quantity }
       return next
     })
     if (quantity !== currentQuantity) playCartSound(quantity > currentQuantity ? 'add' : 'remove')
@@ -586,18 +605,19 @@ function PublicMenu({ slug }: { slug: string }) {
       console.warn('Could not play the cart sound.', soundError)
     })
   }
-  const updateCartItem = (item: MenuItem, quantity: number, mode: 'add' | 'set' = 'add') => {
-    const currentQuantity = cart[item._id] || 0
+  const updateCartItem = (item: MenuItem, variantId: string, addonIds: string[], quantity: number, mode: 'add' | 'set' = 'add') => {
+    const lineKey = getCartLineKey(item._id, variantId, addonIds)
+    const currentQuantity = cart[lineKey]?.quantity || 0
     const nextQuantity = mode === 'set' ? quantity : Math.min(currentQuantity + quantity, 99)
     setCheckoutError('')
     setWhatsappUrl('')
     invalidateCoupon()
     setCart((current) => ({
       ...current,
-      [item._id]: nextQuantity,
+      [lineKey]: { itemId: item._id, variantId, addonIds: [...addonIds].sort(), quantity: nextQuantity },
     }))
     setCartAnimationKey((current) => current + 1)
-    setAddedItemId(item._id)
+    setAddedItemId(lineKey)
     setAddedMessage(mode === 'set' && currentQuantity > 0
       ? `${item.name} ${copy.quantityUpdated} ${quantity}`
       : `${quantity} ${quantity === 1 ? copy.addPortion : copy.addPortions} ${item.name} ${copy.added}`)
@@ -608,6 +628,13 @@ function PublicMenu({ slug }: { slug: string }) {
       addedFeedbackTimer.current = null
     }, 1400)
     if (nextQuantity !== currentQuantity) playCartSound(nextQuantity > currentQuantity ? 'add' : 'remove')
+  }
+  const openItem = (item: MenuItem) => {
+    const existing = cartLines.find((line) => line.itemId === item._id)
+    setSelectedQuantity(existing?.quantity || 1)
+    setSelectedVariantId(existing?.variantId || '')
+    setSelectedAddonIds(existing?.addonIds || [])
+    setSelectedItem(item)
   }
 
   if (error) return <div className="public-error"><span className="brand-mark"><Icon name="leaf" /></span><h1>{copy.notFound}</h1><p>{error}</p></div>
@@ -644,7 +671,7 @@ function PublicMenu({ slug }: { slug: string }) {
         method: 'POST',
         body: {
           couponCode: code,
-          items: cartItems.map((item) => ({ itemId: item._id, quantity: cart[item._id] })),
+          items: cartLines.map(({ itemId, variantId, addonIds, quantity }) => ({ itemId, variantId: variantId || undefined, addonIds, quantity })),
         },
       })
       if (requestId === couponRequestId.current) {
@@ -678,7 +705,7 @@ function PublicMenu({ slug }: { slug: string }) {
           orderMethod: activeOrderMethod,
           deliveryAddress,
           couponCode: appliedCoupon?.couponCode || '',
-          items: cartItems.map((item) => ({ itemId: item._id, quantity: cart[item._id] })),
+          items: cartLines.map(({ itemId, variantId, addonIds, quantity }) => ({ itemId, variantId: variantId || undefined, addonIds, quantity })),
         },
       })
       setWhatsappUrl(result.whatsappUrl)
@@ -713,10 +740,10 @@ function PublicMenu({ slug }: { slug: string }) {
       <div className="public-category-tabs"><button className={activeCategory === 'all' ? 'active' : ''} onClick={() => setActiveCategory('all')}>{copy.everything}</button>{categories.map((category) => <button key={category._id} className={activeCategory === category._id ? 'active' : ''} onClick={() => setActiveCategory(category._id)}>{category.name}</button>)}</div>
       {visibleItems.length === 0 ? <div className="public-empty"><Icon name="leaf" size={25} /><h3>{copy.emptyTitle}</h3><p>{copy.emptyText}</p></div> : <div className="public-items-grid">{visibleItems.map((item) => {
         return <article className={`public-item ${!item.isAvailable ? 'public-unavailable' : ''} ${item.discountedPrice != null ? 'public-item-discounted' : ''}`} key={item._id}>
-          <button type="button" className="public-item-open" aria-label={`${item.name}${item.isAvailable ? '' : `, ${copy.unavailable}`}`} onClick={() => { setSelectedQuantity(cart[item._id] || 1); setSelectedItem(item) }} />
+          <button type="button" className="public-item-open" aria-label={`${item.name}${item.isAvailable ? '' : `, ${copy.unavailable}`}`} onClick={() => openItem(item)} />
           <div className="public-item-photo"><MenuThumb item={item} large /></div>
-          <div className="public-item-copy"><h3>{item.name}</h3><ItemPrice item={item} currency={restaurant.currency} className="public-item-price-display" /></div>
-          {cart[item._id] > 0 && <div className="item-quantity"><span>{copy.inOrder}</span><div className="quantity-controls"><button type="button" onClick={() => setQuantity(item._id, cart[item._id] - 1)} aria-label={`${copy.removeOne} ${item.name}`}><Icon name={cart[item._id] === 1 ? 'trash' : 'minus'} size={14} /></button><b>{cart[item._id]}</b><button type="button" disabled={cart[item._id] >= 99} onClick={() => updateCartItem(item, 1)} aria-label={`${copy.addOne} ${item.name}`}><Icon name="plus" size={14} /></button></div></div>}
+          <div className="public-item-copy"><h3>{item.name}</h3>{item.variants?.length ? <span className="public-item-price-display">From {formatPrice(Math.min(...item.variants.map((variant) => variant.price)), restaurant.currency)}</span> : <ItemPrice item={item} currency={restaurant.currency} className="public-item-price-display" />}</div>
+          {cartQuantity(item._id) > 0 && <div className="item-quantity"><span>{copy.inOrder}</span><div className="quantity-controls"><button type="button" onClick={() => { const line = cartLines.find((entry) => entry.itemId === item._id); if (line) setQuantity(getCartLineKey(line.itemId, line.variantId, line.addonIds), line.quantity - 1) }} aria-label={`${copy.removeOne} ${item.name}`}><Icon name="minus" size={14} /></button><b>{cartQuantity(item._id)}</b><button type="button" disabled={cartQuantity(item._id) >= 99} onClick={() => { const line = cartLines.find((entry) => entry.itemId === item._id); if (line) updateCartItem(item, line.variantId, line.addonIds, 1) }} aria-label={`${copy.addOne} ${item.name}`}><Icon name="plus" size={14} /></button></div></div>}
         </article>
       })}</div>}
     </div>
@@ -747,19 +774,33 @@ function PublicMenu({ slug }: { slug: string }) {
         <div className="public-item-modal-content">
           <div className="public-item-modal-heading">
             <div><span className="eyebrow">{categories.find((category) => category._id === selectedItem.categoryId)?.name || copy.menuItem}</span><h2>{selectedItem.name}</h2></div>
-            <ItemPrice item={selectedItem} currency={restaurant.currency} className="public-item-modal-price-display" />
+            <b className="public-item-modal-price-display">{formatPrice(getConfiguredItemPrice(selectedItem, selectedVariantId, selectedAddonIds), restaurant.currency)}</b>
           </div>
           <p>{selectedItem.description || copy.madeFresh}</p>
+          {!!selectedItem.variants?.length && <fieldset className="public-item-options">
+            <legend>Choose a variant <span className="optional">Required</span></legend>
+            {selectedItem.variants.map((variant) => <label className="public-item-option" key={variant._id}>
+              <input type="radio" name={`variant-${selectedItem._id}`} value={variant._id} checked={selectedVariantId === variant._id} onChange={() => setSelectedVariantId(variant._id)} />
+              <span>{variant.name}</span><b>{formatPrice(variant.price, restaurant.currency)}</b>
+            </label>)}
+          </fieldset>}
+          {!!selectedItem.addons?.length && <fieldset className="public-item-options">
+            <legend>Add-ons <span className="optional">Optional · choose any</span></legend>
+            {selectedItem.addons.map((addon) => <label className="public-item-option" key={addon._id}>
+              <input type="checkbox" checked={selectedAddonIds.includes(addon._id)} onChange={(event) => setSelectedAddonIds((current) => event.target.checked ? [...current, addon._id] : current.filter((id) => id !== addon._id))} />
+              <span>{addon.name}</span><b>+{formatPrice(addon.price, restaurant.currency)}</b>
+            </label>)}
+          </fieldset>}
           <div className="public-item-modal-quantity-row">
             <span>{copy.quantity}</span>
             <div className="public-item-modal-quantity" aria-label={copy.quantity}>
-              <button type="button" disabled={selectedQuantity <= 1 && !(cart[selectedItem._id] > 0)} onClick={() => { if (selectedQuantity <= 1) { setQuantity(selectedItem._id, 0); setSelectedItem(null) } else setSelectedQuantity((quantity) => quantity - 1) }} aria-label={`${selectedQuantity === 1 ? copy.removeOne : copy.decrease} ${selectedItem.name}`}><Icon name={selectedQuantity === 1 ? 'trash' : 'minus'} size={18} /></button>
+              <button type="button" disabled={selectedQuantity <= 1} onClick={() => setSelectedQuantity((quantity) => quantity - 1)} aria-label={`${copy.decrease} ${selectedItem.name}`}><Icon name="minus" size={18} /></button>
               <span aria-live="polite">{selectedQuantity}</span>
               <button type="button" disabled={selectedQuantity >= 99} onClick={() => setSelectedQuantity((quantity) => Math.min(99, quantity + 1))} aria-label={copy.increase}><Icon name="plus" size={18} /></button>
             </div>
           </div>
-          <button key={cartAnimationKey} className={`button public-item-add ${addedItemId === selectedItem._id ? 'item-added' : ''}`} disabled={!selectedItem.isAvailable} onClick={() => { updateCartItem(selectedItem, selectedQuantity, 'set'); setSelectedItem(null) }}>
-            {selectedItem.isAvailable ? `${cart[selectedItem._id] ? copy.updateCart : copy.addToCart} - ${formatPrice(getMenuItemPrice(selectedItem) * selectedQuantity, restaurant.currency)}` : copy.unavailableButton}
+          <button key={cartAnimationKey} className={`button public-item-add ${addedItemId === getCartLineKey(selectedItem._id, selectedVariantId, selectedAddonIds) ? 'item-added' : ''}`} disabled={!selectedItem.isAvailable || (!!selectedItem.variants?.length && !selectedVariantId)} onClick={() => { updateCartItem(selectedItem, selectedVariantId, selectedAddonIds, selectedQuantity, 'set'); setSelectedItem(null) }}>
+            {selectedItem.isAvailable ? `${copy.addToCart} - ${formatPrice(getConfiguredItemPrice(selectedItem, selectedVariantId, selectedAddonIds) * selectedQuantity, restaurant.currency)}` : copy.unavailableButton}
           </button>
         </div>
       </div>
@@ -777,20 +818,25 @@ function PublicMenu({ slug }: { slug: string }) {
           ) : (
             <>
               <div className="cart-lines">
-                {cartItems.map((item) => (
-                  <div className="cart-line" key={item._id}>
+                {cartLines.map((line) => {
+                  const item = data.items.find((entry) => entry._id === line.itemId)
+                  if (!item) return null
+                  const lineKey = getCartLineKey(line.itemId, line.variantId, line.addonIds)
+                  const optionNames = [item.variants?.find((option) => option._id === line.variantId)?.name, ...line.addonIds.map((id) => item.addons?.find((option) => option._id === id)?.name)].filter(Boolean)
+                  return <div className="cart-line" key={lineKey}>
                     <MenuThumb item={item} />
                     <div className="cart-line-info">
                       <b>{item.name}</b>
-                      <span>{formatPrice(getMenuItemPrice(item) * cart[item._id], restaurant.currency)}</span>
+                      {optionNames.length > 0 && <small>{optionNames.join(' · ')}</small>}
+                      <span>{formatPrice(getConfiguredItemPrice(item, line.variantId, line.addonIds) * line.quantity, restaurant.currency)}</span>
                       <div className="quantity-controls">
-                        <button type="button" onClick={() => setQuantity(item._id, cart[item._id] - 1)} aria-label={`${cart[item._id] === 1 ? copy.removeOne : copy.decrease} ${item.name}`}><Icon name={cart[item._id] === 1 ? 'trash' : 'minus'} size={13} /></button>
-                        <span>{cart[item._id]}</span>
-                        <button type="button" onClick={() => setQuantity(item._id, cart[item._id] + 1)} aria-label={copy.increase}><Icon name="plus" size={13} /></button>
+                        <button type="button" onClick={() => setQuantity(lineKey, line.quantity - 1)} aria-label={`${line.quantity === 1 ? copy.removeOne : copy.decrease} ${item.name}`}><Icon name={line.quantity === 1 ? 'trash' : 'minus'} size={13} /></button>
+                        <span>{line.quantity}</span>
+                        <button type="button" disabled={line.quantity >= 99} onClick={() => setQuantity(lineKey, line.quantity + 1)} aria-label={copy.increase}><Icon name="plus" size={13} /></button>
                       </div>
                     </div>
                   </div>
-                ))}
+                })}
               </div>
               <form className="cart-checkout-form" onSubmit={(event) => void placeOrder(event)}>
                 <div className="order-method-field">

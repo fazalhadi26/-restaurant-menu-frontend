@@ -65,7 +65,10 @@ export type MenuItem = {
   isAvailable: boolean
   categoryId: string
   subcategoryId: string | null
+  variants?: MenuItemOption[]
+  addons?: MenuItemOption[]
 }
+export type MenuItemOption = { _id: string; name: string; price: number }
 export type Coupon = {
   _id: string
   code: string
