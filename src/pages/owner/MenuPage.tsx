@@ -73,8 +73,8 @@ function ItemModal({ token, categories, subcategories, item, onClose, onSaved }:
   const [discountedPrice, setDiscountedPrice] = useState(item?.discountedPrice != null ? String(item.discountedPrice) : '')
   const [categoryId, setCategoryId] = useState(item?.categoryId || categories[0]?._id || '')
   const [subcategoryId, setSubcategoryId] = useState(item?.subcategoryId || '')
-  const [variants, setVariants] = useState<Array<Pick<MenuItemOption, 'name' | 'price'>>>(item?.variants || [])
-  const [addons, setAddons] = useState<Array<Pick<MenuItemOption, 'name' | 'price'>>>(item?.addons || [])
+  const [variants, setVariants] = useState<Array<Partial<MenuItemOption> & Pick<MenuItemOption, 'name' | 'price'>>>(item?.variants || [])
+  const [addons, setAddons] = useState<Array<Partial<MenuItemOption> & Pick<MenuItemOption, 'name' | 'price'>>>(item?.addons || [])
   const [image, setImage] = useState<File | null>(null)
   const [imagePreview, setImagePreview] = useState('')
   const [error, setError] = useState('')
@@ -240,15 +240,15 @@ function ItemModal({ token, categories, subcategories, item, onClose, onSaved }:
 function OptionEditor({ title, description, options, onChange, namePlaceholder }: {
   title: string
   description: string
-  options: Array<{ name: string; price: number }>
-  onChange: (options: Array<{ name: string; price: number }>) => void
+  options: Array<Partial<MenuItemOption> & Pick<MenuItemOption, 'name' | 'price'>>
+  onChange: (options: Array<Partial<MenuItemOption> & Pick<MenuItemOption, 'name' | 'price'>>) => void
   namePlaceholder: string
 }) {
   return (
     <section className="menu-option-editor">
       <div className="menu-option-editor-heading">
         <div><b>{title}</b><small>{description}</small></div>
-        <Button type="button" className="menu-item-secondary" variant="outline" onClick={() => onChange([...options, { name: '', price: 0 }])}>Add {title === 'Variants' ? 'variant' : 'add-on'}</Button>
+        <Button type="button" className="menu-item-secondary" variant="outline" disabled={options.length >= 20} onClick={() => onChange([...options, { name: '', price: 0 }])}>Add {title === 'Variants' ? 'variant' : 'add-on'}</Button>
       </div>
       {options.map((option, index) => (
         <div className="menu-option-row" key={`${title}-${index}`}>

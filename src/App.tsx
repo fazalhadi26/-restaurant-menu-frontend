@@ -23,7 +23,9 @@ function getCartLineKey(itemId: string, variantId: string, addonIds: string[]) {
 }
 function getConfiguredItemPrice(item: MenuItem, variantId: string, addonIds: string[]) {
   const variant = item.variants?.find((option) => option._id === variantId)
-  const basePrice = variant?.price ?? getMenuItemPrice(item)
+  const basePrice = variant?.price ?? (item.variants?.length
+    ? Math.min(...item.variants.map((option) => option.price))
+    : getMenuItemPrice(item))
   const addonsPrice = addonIds.reduce((total, addonId) => total + (item.addons?.find((option) => option._id === addonId)?.price || 0), 0)
   return basePrice + addonsPrice
 }
@@ -608,7 +610,10 @@ function PublicMenu({ slug }: { slug: string }) {
   const updateCartItem = (item: MenuItem, variantId: string, addonIds: string[], quantity: number, mode: 'add' | 'set' = 'add') => {
     const lineKey = getCartLineKey(item._id, variantId, addonIds)
     const currentQuantity = cart[lineKey]?.quantity || 0
-    const nextQuantity = mode === 'set' ? quantity : Math.min(currentQuantity + quantity, 99)
+    const otherQuantity = cartQuantity(item._id) - currentQuantity
+    const availableQuantity = Math.max(0, 99 - otherQuantity)
+    const nextQuantity = mode === 'set' ? Math.min(quantity, availableQuantity) : Math.min(currentQuantity + quantity, availableQuantity)
+    if (nextQuantity === currentQuantity) return
     setCheckoutError('')
     setWhatsappUrl('')
     invalidateCoupon()
@@ -742,7 +747,7 @@ function PublicMenu({ slug }: { slug: string }) {
         return <article className={`public-item ${!item.isAvailable ? 'public-unavailable' : ''} ${item.discountedPrice != null ? 'public-item-discounted' : ''}`} key={item._id}>
           <button type="button" className="public-item-open" aria-label={`${item.name}${item.isAvailable ? '' : `, ${copy.unavailable}`}`} onClick={() => openItem(item)} />
           <div className="public-item-photo"><MenuThumb item={item} large /></div>
-          <div className="public-item-copy"><h3>{item.name}</h3>{item.variants?.length ? <span className="public-item-price-display">From {formatPrice(Math.min(...item.variants.map((variant) => variant.price)), restaurant.currency)}</span> : <ItemPrice item={item} currency={restaurant.currency} className="public-item-price-display" />}</div>
+          <div className="public-item-copy"><h3>{item.name}</h3>{item.variants?.length ? <span className="public-item-price-display"><b>From {formatPrice(Math.min(...item.variants.map((variant) => variant.price)), restaurant.currency)}</b></span> : <ItemPrice item={item} currency={restaurant.currency} className="public-item-price-display" />}</div>
           {cartQuantity(item._id) > 0 && <div className="item-quantity"><span>{copy.inOrder}</span><div className="quantity-controls"><button type="button" onClick={() => { const line = cartLines.find((entry) => entry.itemId === item._id); if (line) setQuantity(getCartLineKey(line.itemId, line.variantId, line.addonIds), line.quantity - 1) }} aria-label={`${copy.removeOne} ${item.name}`}><Icon name="minus" size={14} /></button><b>{cartQuantity(item._id)}</b><button type="button" disabled={cartQuantity(item._id) >= 99} onClick={() => { const line = cartLines.find((entry) => entry.itemId === item._id); if (line) updateCartItem(item, line.variantId, line.addonIds, 1) }} aria-label={`${copy.addOne} ${item.name}`}><Icon name="plus" size={14} /></button></div></div>}
         </article>
       })}</div>}
@@ -774,7 +779,7 @@ function PublicMenu({ slug }: { slug: string }) {
         <div className="public-item-modal-content">
           <div className="public-item-modal-heading">
             <div><span className="eyebrow">{categories.find((category) => category._id === selectedItem.categoryId)?.name || copy.menuItem}</span><h2>{selectedItem.name}</h2></div>
-            <b className="public-item-modal-price-display">{formatPrice(getConfiguredItemPrice(selectedItem, selectedVariantId, selectedAddonIds), restaurant.currency)}</b>
+            <span className="public-item-modal-price-display"><b>{selectedItem.variants?.length && !selectedVariantId ? 'From ' : ''}{formatPrice(getConfiguredItemPrice(selectedItem, selectedVariantId, selectedAddonIds), restaurant.currency)}</b></span>
           </div>
           <p>{selectedItem.description || copy.madeFresh}</p>
           {!!selectedItem.variants?.length && <fieldset className="public-item-options">
@@ -799,7 +804,7 @@ function PublicMenu({ slug }: { slug: string }) {
               <button type="button" disabled={selectedQuantity >= 99} onClick={() => setSelectedQuantity((quantity) => Math.min(99, quantity + 1))} aria-label={copy.increase}><Icon name="plus" size={18} /></button>
             </div>
           </div>
-          <button key={cartAnimationKey} className={`button public-item-add ${addedItemId === getCartLineKey(selectedItem._id, selectedVariantId, selectedAddonIds) ? 'item-added' : ''}`} disabled={!selectedItem.isAvailable || (!!selectedItem.variants?.length && !selectedVariantId)} onClick={() => { updateCartItem(selectedItem, selectedVariantId, selectedAddonIds, selectedQuantity, 'set'); setSelectedItem(null) }}>
+          <button key={cartAnimationKey} className={`button public-item-add ${addedItemId === getCartLineKey(selectedItem._id, selectedVariantId, selectedAddonIds) ? 'item-added' : ''}`} disabled={!selectedItem.isAvailable || (!!selectedItem.variants?.length && !selectedVariantId) || selectedQuantity > 99 - cartQuantity(selectedItem._id) + (cart[getCartLineKey(selectedItem._id, selectedVariantId, selectedAddonIds)]?.quantity || 0)} onClick={() => { updateCartItem(selectedItem, selectedVariantId, selectedAddonIds, selectedQuantity, 'set'); setSelectedItem(null) }}>
             {selectedItem.isAvailable ? `${copy.addToCart} - ${formatPrice(getConfiguredItemPrice(selectedItem, selectedVariantId, selectedAddonIds) * selectedQuantity, restaurant.currency)}` : copy.unavailableButton}
           </button>
         </div>
@@ -832,7 +837,7 @@ function PublicMenu({ slug }: { slug: string }) {
                       <div className="quantity-controls">
                         <button type="button" onClick={() => setQuantity(lineKey, line.quantity - 1)} aria-label={`${line.quantity === 1 ? copy.removeOne : copy.decrease} ${item.name}`}><Icon name={line.quantity === 1 ? 'trash' : 'minus'} size={13} /></button>
                         <span>{line.quantity}</span>
-                        <button type="button" disabled={line.quantity >= 99} onClick={() => setQuantity(lineKey, line.quantity + 1)} aria-label={copy.increase}><Icon name="plus" size={13} /></button>
+                        <button type="button" disabled={cartQuantity(item._id) >= 99} onClick={() => setQuantity(lineKey, line.quantity + 1)} aria-label={copy.increase}><Icon name="plus" size={13} /></button>
                       </div>
                     </div>
                   </div>
