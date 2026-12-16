@@ -33,6 +33,9 @@
 .root :global(.public-item-copy h3),
 .root :global(.public-footer-heading h2) { color: var(--theme-text); font-family: "Segoe UI", Arial, sans-serif; font-weight: 650; }
 .root :global(.public-item-copy h3) { overflow: visible; text-overflow: clip; white-space: normal; overflow-wrap: anywhere; line-height: 1.3; }
+.root :global(.public-announcement) { color: var(--theme-accent); background: var(--theme-surface); border-top: 1px solid var(--theme-line); border-bottom: 1px solid var(--theme-line); }
+.root :global(.public-announcement-track) { animation-duration: 32s; }
+.root :global(.public-announcement-track span) { font-family: "Segoe UI", Arial, sans-serif; font-size: 11px; font-weight: 650; letter-spacing: 0.1em; text-transform: uppercase; }
 .root :global(.public-header-note),
 .root :global(.public-item-copy p),
 .root :global(.public-footer) { color: var(--theme-muted); }
@@ -71,6 +74,9 @@
   .root :global(*) { scroll-behavior: auto !important; transition-duration: 0.01ms !important; animation-duration: 0.01ms !important; }
   .root :global(.public-item:hover) { transform: none !important; }
   .root :global(.public-item:hover .public-item-photo > .menu-thumb) { transform: none !important; }
+  .root :global(.public-announcement-track) { width: 100%; min-width: 0; justify-content: center; animation: none !important; transform: none !important; }
+  .root :global(.public-announcement-track span) { min-width: 0; white-space: normal; }
+  .root :global(.public-announcement-track span[aria-hidden="true"]) { display: none; }
 }
 
 @keyframes studioCardIn {

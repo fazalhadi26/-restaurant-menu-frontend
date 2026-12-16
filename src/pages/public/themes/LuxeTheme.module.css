@@ -32,6 +32,9 @@
 .root :global(.public-item-copy h3),
 .root :global(.public-footer-heading h2) { color: var(--theme-text); font-family: inherit; letter-spacing: 0.03em; }
 .root :global(.public-item-copy h3) { overflow: visible; text-overflow: clip; white-space: normal; overflow-wrap: anywhere; line-height: 1.3; }
+.root :global(.public-announcement) { color: #e5ca8f; background: #24231f; border-top: 1px solid #846d42; border-bottom: 1px solid #846d42; }
+.root :global(.public-announcement-track) { animation-duration: 35s; }
+.root :global(.public-announcement-track span) { font-family: "Palatino Linotype", "Book Antiqua", Georgia, serif; font-size: 11px; letter-spacing: 0.12em; text-transform: uppercase; }
 .root :global(.public-header-note),
 .root :global(.public-item-copy p),
 .root :global(.public-footer) { color: var(--theme-muted); }
@@ -71,6 +74,9 @@
   .root :global(*) { scroll-behavior: auto !important; transition-duration: 0.01ms !important; animation-duration: 0.01ms !important; }
   .root :global(.public-item:hover) { transform: none !important; }
   .root :global(.public-item:hover .public-item-photo > .menu-thumb) { transform: none !important; }
+  .root :global(.public-announcement-track) { width: 100%; min-width: 0; justify-content: center; animation: none !important; transform: none !important; }
+  .root :global(.public-announcement-track span) { min-width: 0; white-space: normal; }
+  .root :global(.public-announcement-track span[aria-hidden="true"]) { display: none; }
 }
 
 @keyframes luxeCardIn {
