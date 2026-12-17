@@ -210,6 +210,13 @@ export function PublicMenuPage({ slug }: { slug: string }) {
     setSelectedAddonIds(existing?.addonIds || [])
     setSelectedItem(item)
   }
+  const addItemFromCard = (item: MenuItem) => {
+    if (item.variants?.length || item.addons?.length) {
+      openItem(item)
+      return
+    }
+    updateCartItem(item, '', [], 1)
+  }
 
   if (error) return <div className="public-error"><span className="brand-mark"><Icon name="leaf" /></span><h1>{copy.notFound}</h1><p>{error}</p></div>
   if (!data) return <div className="public-loading" lang={language} dir={isRtl ? 'rtl' : 'ltr'}><span className="spinner" /> {copy.loading}</div>
@@ -342,7 +349,12 @@ export function PublicMenuPage({ slug }: { slug: string }) {
       {visibleItems.length === 0 ? <div className="public-empty"><Icon name="leaf" size={25} /><h3>{copy.emptyTitle}</h3><p>{copy.emptyText}</p></div> : <div className="public-items-grid">{visibleItems.map((item) => {
         return <article className={`public-item ${!item.isAvailable ? 'public-unavailable' : ''} ${item.discountedPrice != null ? 'public-item-discounted' : ''}`} key={item._id}>
           <button type="button" className="public-item-open" aria-label={`${item.name}${item.isAvailable ? '' : `, ${copy.unavailable}`}`} onClick={() => openItem(item)} />
-          <div className="public-item-photo"><MenuThumb item={item} large /></div>
+          <div className="public-item-photo">
+            <MenuThumb item={item} large />
+            <button type="button" className="public-item-cart" aria-label={`${copy.addOne} ${item.name}`} title={`${copy.addOne} ${item.name}`} disabled={!item.isAvailable || cartQuantity(item._id) >= 99} onClick={(event) => { event.stopPropagation(); addItemFromCard(item) }}>
+              <Icon name="plus" size={20} />
+            </button>
+          </div>
           <div className="public-item-copy">
             <h3>{item.name}</h3>
             {item.variants?.length ? <span className="public-item-price-display"><b>From {formatPrice(Math.min(...item.variants.map((variant) => variant.price)), restaurant.currency)}</b></span> : <ItemPrice item={item} currency={restaurant.currency} className="public-item-price-display" />}
