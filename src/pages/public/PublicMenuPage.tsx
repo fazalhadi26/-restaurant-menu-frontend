@@ -346,7 +346,7 @@ export function PublicMenuPage({ slug }: { slug: string }) {
           <div className="public-item-copy">
             <h3>{item.name}</h3>
             {item.variants?.length ? <span className="public-item-price-display"><b>From {formatPrice(Math.min(...item.variants.map((variant) => variant.price)), restaurant.currency)}</b></span> : <ItemPrice item={item} currency={restaurant.currency} className="public-item-price-display" />}
-            {theme === 'market' && item.description && <p className="market-item-description">{item.description}</p>}
+            {item.description && <p className="public-item-description">{item.description}</p>}
           </div>
           {cartQuantity(item._id) > 0 && <div className="item-quantity"><span>{copy.inOrder}</span><div className="quantity-controls"><button type="button" onClick={() => { const line = cartLines.find((entry) => entry.itemId === item._id); if (line) setQuantity(getCartLineKey(line.itemId, line.variantId, line.addonIds), line.quantity - 1) }} aria-label={`${copy.removeOne} ${item.name}`}><Icon name="minus" size={14} /></button><b>{cartQuantity(item._id)}</b><button type="button" disabled={cartQuantity(item._id) >= 99} onClick={() => { const line = cartLines.find((entry) => entry.itemId === item._id); if (line) updateCartItem(item, line.variantId, line.addonIds, 1) }} aria-label={`${copy.addOne} ${item.name}`}><Icon name="plus" size={14} /></button></div></div>}
         </article>

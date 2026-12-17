@@ -53,7 +53,6 @@
 .root :global(.public-item-copy) { position: relative; z-index: 2; display: grid; grid-template-columns: minmax(0, 1fr); justify-items: center; gap: 7px; margin: -22px 12px 0; padding: 15px 13px 13px; border-radius: 14px; background: var(--theme-surface); pointer-events: none; text-align: center; }
 .root :global(.public-item-copy h3) { min-width: 0; width: 100%; text-align: center; }
 .root :global(.public-item-price-display) { justify-content: center; }
-.root :global(.market-item-description) { width: 100%; margin: 0; color: var(--theme-muted); font-size: 12px; line-height: 1.5; text-align: center; }
 .root :global(.item-quantity) { z-index: 2; margin: 0 12px 12px; }
 .root :global(.public-item:nth-child(2)) { animation-delay: 50ms; }
 .root :global(.public-item:nth-child(3)) { animation-delay: 100ms; }

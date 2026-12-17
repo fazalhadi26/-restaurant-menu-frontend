@@ -2538,6 +2538,7 @@ textarea {
 
 .public-item-copy {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: 10px;
@@ -2556,6 +2557,24 @@ textarea {
   letter-spacing: -0.02em;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+.public-item-description {
+  display: -webkit-box;
+  flex: 0 0 100%;
+  grid-column: 1 / -1;
+  min-width: 0;
+  width: 100%;
+  overflow: hidden;
+  margin: 0;
+  color: var(--theme-muted);
+  font-size: 12px;
+  line-height: 1.45;
+  text-align: inherit;
+  text-overflow: ellipsis;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
 }
 
 .public-item-price-display > b {
