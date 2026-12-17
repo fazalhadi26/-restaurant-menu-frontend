@@ -103,6 +103,6 @@
   .root :global(.public-item-copy .public-item-price-display) { justify-self: start; text-align: left; }
   .root :global(.public-item-discounted .public-item-copy) { align-items: center; grid-template-columns: minmax(0, 1fr); justify-content: stretch; justify-items: start; text-align: left; }
   .root :global(.public-item-discounted .public-item-copy h3) { text-align: left; }
-  .root :global(.public-item-discounted .public-item-copy .public-item-price-display) { justify-content: flex-start; }
+  .root :global(.public-item-discounted .public-item-copy .public-item-price-display) { display: flex; width: 100%; justify-content: flex-start; justify-self: start; text-align: left; }
   .root :global(.item-quantity) { margin: 0 13px 10px; }
 }
