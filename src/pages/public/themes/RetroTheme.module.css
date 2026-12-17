@@ -45,7 +45,7 @@
 .root :global(.public-category-tabs) { border: 2px dashed var(--theme-line); border-radius: 14px; }
 .root :global(.public-category-tabs button) { color: var(--theme-muted); border-radius: 999px; }
 .root :global(.public-category-tabs button.active) { color: #fff; background: var(--theme-accent); }
-.root :global(.public-items-grid) { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; }
+.root :global(.public-items-grid) { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 18px; }
 .root :global(.public-item) { overflow: hidden; color: var(--theme-text); background: var(--theme-surface); border: 2px solid var(--theme-line); border-radius: var(--theme-radius); box-shadow: 4px 4px 0 var(--theme-line); animation: retroCardIn 540ms cubic-bezier(0.2, 0.8, 0.2, 1) both; transition: transform 200ms ease, box-shadow 200ms ease; }
 .root :global(.public-item:hover) { transform: translateY(-4px) rotate(-0.5deg); box-shadow: 7px 8px 0 var(--theme-line); }
 .root :global(.public-item-photo) { height: 184px; border: 2px solid var(--theme-line); border-radius: 12px; }
@@ -86,6 +86,10 @@
 @keyframes retroCardIn {
   from { opacity: 0; transform: translateY(11px) rotate(-1deg); }
   to { opacity: 1; transform: translateY(0) rotate(0); }
+}
+
+@media (min-width: 681px) and (max-width: 1000px) {
+  .root :global(.public-items-grid) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 
 @media (max-width: 680px) {

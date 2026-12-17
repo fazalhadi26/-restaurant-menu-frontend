@@ -93,6 +93,10 @@
   to { opacity: 1; transform: translateY(0); }
 }
 
+@media (min-width: 681px) and (max-width: 1000px) {
+  .root :global(.public-items-grid) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
 @media (max-width: 680px) {
   .root :global(.public-header) { min-height: 57px; }
   .root :global(.public-brand) { max-width: calc(100% - 120px); }
