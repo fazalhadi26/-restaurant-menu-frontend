@@ -104,6 +104,17 @@ export function RestaurantPage({ token, restaurant, publicUrl, onSave, flash }: 
       setRemovingHeroImage('')
     }
   }
+  const removeLogo = async () => {
+    setError('')
+    try {
+      await api('/restaurant/logo', { method: 'DELETE', token })
+      setLogo(null)
+      await onSave()
+      flash('Restaurant logo removed.')
+    } catch (requestError) {
+      setError(requestError instanceof Error ? requestError.message : 'Could not remove the restaurant logo.')
+    }
+  }
   const submit = async (event: FormEvent) => {
     event.preventDefault()
     setBusy(true)
@@ -211,7 +222,7 @@ export function RestaurantPage({ token, restaurant, publicUrl, onSave, flash }: 
         </section>
       </div>
       <aside className="settings-side">
-        <section className="panel logo-card"><span className="eyebrow">A FAMILIAR FACE</span><h3>Your restaurant mark</h3><p>Add a logo to make the menu feel unmistakably yours.</p><div className="logo-preview">{restaurant.logo ? <img src={assetUrl(restaurant.logo)} alt="Restaurant logo" /> : <span>{restaurant.name.slice(0, 1).toUpperCase()}</span>}</div><label className="button button-outline button-wide upload-logo"><Icon name="camera" size={16} />{logo?.name || 'Upload logo'}<input type="file" accept="image/*" onChange={(event) => setLogo(event.target.files?.[0] || null)} /></label></section>
+        <section className="panel logo-card"><span className="eyebrow">A FAMILIAR FACE</span><h3>Your restaurant mark</h3><p>Add a logo to make the menu feel unmistakably yours.</p><div className="logo-preview">{restaurant.logo ? <img src={assetUrl(restaurant.logo)} alt="Restaurant logo" /> : <span>{restaurant.name.slice(0, 1).toUpperCase()}</span>}</div><label className="button button-outline button-wide upload-logo"><Icon name="camera" size={16} />{logo?.name || 'Upload logo'}<input type="file" accept="image/*" onChange={(event) => setLogo(event.target.files?.[0] || null)} /></label>{restaurant.logo && <button className="button button-outline button-wide" type="button" disabled={busy} onClick={() => void removeLogo()}>Remove logo</button>}</section>
         <section className="panel setting-toggle"><div><b>Show unavailable dishes</b><p>Let guests know when a favorite is sold out.</p></div><label className="switch"><input type="checkbox" checked={form.showUnavailable} onChange={update('showUnavailable')} /><span /></label></section>
       </aside>
       <div className="settings-save">{error && <div className="form-error">{error}</div>}<button className="button button-dark" disabled={busy}>{busy ? 'Saving…' : 'Save changes'} <Icon name="check" size={16} /></button></div>
