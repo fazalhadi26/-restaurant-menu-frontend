@@ -97,6 +97,13 @@ export type Coupon = {
   createdAt: string
 }
 export type DashboardStats = { categories: number; subcategories: number; items: number; availableItems: number }
+export type OwnerDashboardOverview = DashboardStats & {
+  restaurant: Restaurant
+  publicUrl: string
+  recentItems: MenuItem[]
+  recentCategories: Pick<Category, '_id' | 'name'>[]
+}
+export type AdminDashboardOverview = AdminStats & { recentRestaurants: ManagedRestaurant[] }
 export type View = 'overview' | 'menu' | 'categories' | 'restaurant' | 'qr' | 'tables'
 export type AdminView = 'overview' | 'restaurants' | 'owners'
 export type ApiRestaurantResponse = { restaurant: Restaurant; publicUrl: string }

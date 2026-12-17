@@ -1,7 +1,8 @@
-import { lazy, Suspense, useCallback, useEffect, useState, type FormEvent } from 'react'
-import { api, apiGet } from '../../api'
-import type { AdminStats, AdminView, ManagedRestaurant, User } from '../../dashboard/types'
+import { lazy, Suspense, useCallback, useEffect, useRef, useState, type FormEvent } from 'react'
+import { api } from '../../api'
+import type { AdminDashboardOverview, AdminStats, AdminView, ManagedRestaurant, User } from '../../dashboard/types'
 import { useDashboardRoute } from '../../dashboard/useDashboardRoute'
+import { useDashboardData } from '../../dashboard/DashboardDataContext'
 import { Icon, Modal } from '../../dashboard/ui'
 
 const SUPER_ADMIN_DASHBOARD_VIEWS: readonly AdminView[] = ['overview', 'restaurants', 'owners']
@@ -10,6 +11,7 @@ const OwnersPage = lazy(() => import('./OwnersPage').then(({ OwnersPage: page })
 const RestaurantsPage = lazy(() => import('./RestaurantsPage').then(({ RestaurantsPage: page }) => ({ default: page })))
 
 export function SuperAdminDashboardPage({ token, user, onSignOut }: { token: string; user: User; onSignOut: () => void }) {
+  const { get, invalidate } = useDashboardData()
   const [view, navigate] = useDashboardRoute('/super-admin', SUPER_ADMIN_DASHBOARD_VIEWS, 'overview')
   const [restaurants, setRestaurants] = useState<ManagedRestaurant[]>([])
   const [stats, setStats] = useState<AdminStats>({ restaurants: 0, active: 0, paused: 0, owners: 0, menuItems: 0 })
@@ -18,36 +20,46 @@ export function SuperAdminDashboardPage({ token, user, onSignOut }: { token: str
   const [notice, setNotice] = useState('')
   const [search, setSearch] = useState('')
   const [editing, setEditing] = useState<ManagedRestaurant | null | false>(false)
+  const loadSequence = useRef(0)
 
-  const fetchAdminData = useCallback(() => Promise.all([
-    apiGet<AdminStats>('/admin/dashboard', token),
-    apiGet<{ restaurants: ManagedRestaurant[] }>('/admin/restaurants', token),
-  ]), [token])
-
-  const applyAdminData = useCallback(([nextStats, restaurantResult]: Awaited<ReturnType<typeof fetchAdminData>>) => {
-    setError('')
-    setStats(nextStats)
-    setRestaurants(restaurantResult.restaurants)
-  }, [])
+  const load = useCallback(async (force = false) => {
+    const requestId = ++loadSequence.current
+    if (force) invalidate('/admin/dashboard', '/admin/restaurants')
+    setLoading(true)
+    try {
+      if (view === 'overview') {
+        const result = await get<AdminDashboardOverview>('/admin/dashboard', force)
+        if (loadSequence.current !== requestId) return
+        setStats({
+          restaurants: result.restaurants,
+          active: result.active,
+          paused: result.paused,
+          owners: result.owners,
+          menuItems: result.menuItems,
+        })
+        setRestaurants(result.recentRestaurants)
+      } else {
+        const result = await get<{ restaurants: ManagedRestaurant[] }>('/admin/restaurants', force)
+        if (loadSequence.current !== requestId) return
+        setRestaurants(result.restaurants)
+        setStats((current) => ({ ...current, restaurants: result.restaurants.length }))
+      }
+      setError('')
+    } catch (requestError) {
+      if (loadSequence.current !== requestId) return
+      setError(requestError instanceof Error ? requestError.message : 'Could not load the admin workspace.')
+      if (requestError instanceof Error && (requestError.message.includes('session has expired') || requestError.message.includes('Sign in') || requestError.message.includes('Account not found'))) onSignOut()
+    } finally {
+      if (loadSequence.current === requestId) setLoading(false)
+    }
+  }, [get, invalidate, onSignOut, view])
 
   useEffect(() => {
-    let active = true
-    void fetchAdminData()
-      .then((result) => { if (active) applyAdminData(result) })
-      .catch((requestError: unknown) => {
-        if (active) setError(requestError instanceof Error ? requestError.message : 'Could not load the admin workspace.')
-      })
-      .finally(() => { if (active) setLoading(false) })
-    return () => { active = false }
-  }, [applyAdminData, fetchAdminData])
+    void load()
+    return () => { loadSequence.current += 1 }
+  }, [load])
 
-  const refresh = async () => {
-    try {
-      applyAdminData(await fetchAdminData())
-    } catch (requestError) {
-      setError(requestError instanceof Error ? requestError.message : 'Could not refresh the restaurant list.')
-    }
-  }
+  const refresh = useCallback(() => load(true), [load])
   const flash = (message: string) => {
     setNotice(message)
     window.setTimeout(() => setNotice(''), 3500)
@@ -99,7 +111,7 @@ export function SuperAdminDashboardPage({ token, user, onSignOut }: { token: str
         <a className="brand" href="/super-admin/overview" onClick={(event) => { event.preventDefault(); navigate('overview') }}><span className="brand-mark"><Icon name="leaf" size={19} /></span> thyme<span>.</span></a>
         <div className="sidebar-section-label">PLATFORM</div>
         <nav className="side-nav">
-          {nav.map((item) => <button key={item.id} className={`side-link ${view === item.id ? 'active' : ''}`} onClick={() => navigate(item.id)}><Icon name={item.icon} /><span>{item.label}</span>{item.id === 'restaurants' && <span className="nav-count">{restaurants.length}</span>}</button>)}
+          {nav.map((item) => <button key={item.id} className={`side-link ${view === item.id ? 'active' : ''}`} onClick={() => navigate(item.id)}><Icon name={item.icon} /><span>{item.label}</span>{item.id === 'restaurants' && <span className="nav-count">{stats.restaurants}</span>}</button>)}
         </nav>
         <div className="sidebar-bottom">
           <div className="sidebar-help"><div className="help-spark">✳</div><b>Platform steward</b><p>Manage restaurant accounts and keep every menu running smoothly.</p></div>

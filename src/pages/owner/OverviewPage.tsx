@@ -4,7 +4,7 @@ import { EmptyState, Icon, MenuThumb, StatCard } from '../../dashboard/ui'
 import { formatPrice, getMenuItemPrice } from '../../dashboard/format'
 import { CURRENT_YEAR } from '../../dashboard/types'
 
-export function OverviewPage({ restaurant, publicUrl, stats, items, categories, onNavigate }: { restaurant: Restaurant; publicUrl: string; stats: DashboardStats; items: MenuItem[]; categories: Category[]; onNavigate: (view: View) => void }) {
+export function OverviewPage({ restaurant, publicUrl, stats, items, categories, onNavigate }: { restaurant: Restaurant; publicUrl: string; stats: DashboardStats; items: MenuItem[]; categories: Pick<Category, '_id' | 'name'>[]; onNavigate: (view: View) => void }) {
   return (
     <div className="page-wrap">
       <div className="page-heading heading-with-action overview-page-heading">
