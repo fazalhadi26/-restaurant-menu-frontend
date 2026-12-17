@@ -2211,7 +2211,7 @@ textarea {
 
 .public-menu {
   min-height: 100vh;
-  padding-bottom: 80px;
+  padding-bottom: 0;
   color: var(--ink);
   background: #fdfcf8;
 }
