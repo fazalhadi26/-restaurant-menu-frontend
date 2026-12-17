@@ -97,6 +97,8 @@
   .root :global(.public-items-grid) { grid-template-columns: 1fr; gap: 11px; }
   .root :global(.public-item) { grid-template-columns: minmax(0, 1fr) 120px; min-height: 164px; }
   .root :global(.public-item-photo) { width: min(100%, 136px); min-height: 0; }
-  .root :global(.public-item-copy) { padding: 16px 13px 8px; }
+  .root :global(.public-item-copy) { align-self: center; align-content: center; justify-items: start; padding: 16px 13px 8px; text-align: left; }
+  .root :global(.public-item-discounted .public-item-copy h3) { text-align: left; }
+  .root :global(.public-item-discounted .public-item-copy .public-item-price-display) { justify-content: flex-start; }
   .root :global(.item-quantity) { margin: 0 13px 10px; }
 }
